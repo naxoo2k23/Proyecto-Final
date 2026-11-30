@@ -727,6 +727,9 @@ public class GestorBaseDatos {
     }
 
     private void asegurarGustosYValoracionesDemo(Connection conn) {
+        if (!"true".equalsIgnoreCase(System.getenv("SEED_DEMO_DATA"))) {
+            return;
+        }
         String[][] gustosSeed = {
             {"p-1", "valorant,marvel-rivals,cs2", "Tactical FPS,Hero Shooter", "Escuadra,Con Micrófono,Sin Toxicidad,Rankeds Tryhard", "4.9", "3"},
             {"p-2", "valorant,cs2,apex-legends", "Tactical FPS,Battle Royale", "Dúo,Escuadra,Con Micrófono,Partidas Chill", "4.8", "3"},
