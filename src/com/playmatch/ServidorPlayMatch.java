@@ -2249,11 +2249,86 @@ public class ServidorPlayMatch {
                         return;
                     }
                     exchange.getResponseHeaders().set("Content-Type", obj.contentType);
+                    exchange.getResponseHeaders().set("Accept-Ranges", "bytes");
                     exchange.getResponseHeaders().set("Cache-Control", "public, max-age=86400");
+                    String rangeHeader = exchange.getRequestHeaders().getFirst("Range");
+                    if (rangeHeader != null && rangeHeader.startsWith("bytes=")) {
+                        try {
+                            String spec = rangeHeader.substring("bytes=".length()).trim();
+                            int comma = spec.indexOf(',');
+                            if (comma > 0) spec = spec.substring(0, comma).trim();
+                            long start = 0;
+                            long end = obj.bytes.length - 1L;
+                            int dashIdx = spec.indexOf('-');
+                            if (dashIdx == 0) {
+                                long suffix = Long.parseLong(spec.substring(1));
+                                start = Math.max(0, obj.bytes.length - suffix);
+                            } else if (dashIdx > 0) {
+                                start = Long.parseLong(spec.substring(0, dashIdx));
+                                if (dashIdx < spec.length() - 1) {
+                                    end = Math.min(obj.bytes.length - 1L, Long.parseLong(spec.substring(dashIdx + 1)));
+                                }
+                            }
+                            if (start >= 0 && start <= end && end < obj.bytes.length) {
+                                int len = (int) (end - start + 1);
+                                exchange.getResponseHeaders().set("Content-Range", "bytes " + start + "-" + end + "/" + obj.bytes.length);
+                                exchange.sendResponseHeaders(206, len);
+                                try (OutputStream os = exchange.getResponseBody()) {
+                                    os.write(obj.bytes, (int) start, len);
+                                } catch (IOException ignored) {}
+                                return;
+                            }
+                        } catch (NumberFormatException ignored) {}
+                    }
                     exchange.sendResponseHeaders(200, obj.bytes.length);
                     try (OutputStream os = exchange.getResponseBody()) {
                         os.write(obj.bytes);
+                    } catch (IOException ignored) {}
+                    return;
+                }
+
+                if ("POST".equalsIgnoreCase(metodo) && ruta.endsWith("/upload-raw")) {
+                    Usuario authUser = autenticarBearer(exchange, db);
+                    if (authUser == null) {
+                        enviarError(exchange, 401, "Sesión inválida o expirada. Inicia sesión nuevamente.");
+                        return;
                     }
+                    Map<String, String> params = parseQueryParams(exchange.getRequestURI().getRawQuery());
+                    String folder = params.getOrDefault("folder", "clips");
+                    String contentType = exchange.getRequestHeaders().getFirst("Content-Type");
+                    if (contentType == null || contentType.trim().isEmpty()) {
+                        contentType = params.getOrDefault("contentType", "video/mp4");
+                    }
+                    int semi = contentType.indexOf(';');
+                    if (semi > 0) contentType = contentType.substring(0, semi);
+                    String ctLower = contentType.trim().toLowerCase(Locale.ROOT);
+                    String ext;
+                    if ("video/mp4".equals(ctLower)) ext = "mp4";
+                    else if ("video/webm".equals(ctLower)) ext = "webm";
+                    else if ("video/quicktime".equals(ctLower)) ext = "mov";
+                    else if ("image/png".equals(ctLower)) ext = "png";
+                    else if ("image/jpeg".equals(ctLower) || "image/jpg".equals(ctLower)) ext = "jpg";
+                    else if ("image/webp".equals(ctLower)) ext = "webp";
+                    else if ("image/gif".equals(ctLower)) ext = "gif";
+                    else {
+                        enviarError(exchange, 400, "Formato no soportado. Usa MP4, WebM, MOV o imagen.");
+                        return;
+                    }
+                    byte[] bytes = exchange.getRequestBody().readNBytes(52_428_801);
+                    if (bytes.length == 0) {
+                        enviarError(exchange, 400, "El archivo está vacío.");
+                        return;
+                    }
+                    if (bytes.length > 52_428_800) {
+                        enviarError(exchange, 413, "El video excede el límite máximo de 50 MB.");
+                        return;
+                    }
+                    String safeFolder = ("avatars".equals(folder) || "clips".equals(folder)) ? folder : "media";
+                    String key = safeFolder + "/" + authUser.getId() + "/" + UUID.randomUUID() + "." + ext;
+                    String storageBackend = ServicioAlmacenamientoS3.subirObjeto(db.getConfigDB(), key, bytes, ctLower);
+                    String publicUrl = "/api/media/" + key;
+                    enviarRespuestaJson(exchange, 201,
+                            "{\"url\":\"" + JsonUtils.escape(publicUrl) + "\",\"key\":\"" + JsonUtils.escape(key) + "\",\"storage\":\"" + storageBackend + "\"}");
                     return;
                 }
 

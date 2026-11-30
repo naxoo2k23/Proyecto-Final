@@ -797,13 +797,16 @@ function extractClipMeta(url) {
   const m1 = clean.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{6,15})/i);
   if (m1) ytId = m1[1];
   let platform = 'Video';
-  if (ytId || /youtube\.com|youtu\.be/i.test(clean)) platform = 'YouTube';
+  const isLocalVideo = clean.startsWith('/api/media/') || /\.(mp4|webm|mov)(\?|$)/i.test(clean);
+  if (isLocalVideo) platform = 'Video Subido';
+  else if (ytId || /youtube\.com|youtu\.be/i.test(clean)) platform = 'YouTube';
   else if (/twitch\.tv/i.test(clean)) platform = 'Twitch';
   else if (/medal\.tv/i.test(clean)) platform = 'Medal';
   else if (/streamable\.com/i.test(clean)) platform = 'Streamable';
   return {
     platform,
     ytId,
+    isLocalVideo,
     thumbUrl: ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : ''
   };
 }
@@ -2988,18 +2991,21 @@ function renderProfileAnalyticsAndClips(stats, options = {}) {
       clipsWrap.innerHTML = clips.map(cl => {
         const meta = extractClipMeta(cl.clipUrl);
         return `
-          <div class="clip-item-card">
-            <div style="min-width:0;flex:1;">
-              <div style="display:flex;align-items:center;gap:0.4rem;margin-bottom:0.15rem;">
-                <span class="clip-play-tag">${escapeHtml(meta.platform)}</span>
-                <span style="font-size:0.7rem;color:var(--text-muted);">${escapeHtml(cl.gameName || cl.gameCode)}</span>
+          <div class="clip-item-card" style="flex-direction:column;align-items:stretch;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+              <div style="min-width:0;flex:1;">
+                <div style="display:flex;align-items:center;gap:0.4rem;margin-bottom:0.15rem;">
+                  <span class="clip-play-tag">${escapeHtml(meta.platform)}</span>
+                  <span style="font-size:0.7rem;color:var(--text-muted);">${escapeHtml(cl.gameName || cl.gameCode)}</span>
+                </div>
+                <strong style="font-size:0.82rem;color:#fff;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(cl.title)}</strong>
               </div>
-              <strong style="font-size:0.82rem;color:#fff;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(cl.title)}</strong>
+              <div style="display:flex;gap:0.35rem;flex-shrink:0;">
+                ${meta.isLocalVideo ? '' : `<a href="${escapeHtml(cl.clipUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Ver</a>`}
+                ${!isReadOnly ? `<button type="button" class="btn btn-danger btn-sm btn-del-clip" data-cid="${escapeHtml(cl.id)}">&times;</button>` : ''}
+              </div>
             </div>
-            <div style="display:flex;gap:0.35rem;flex-shrink:0;">
-              <a href="${escapeHtml(cl.clipUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Ver</a>
-              ${!isReadOnly ? `<button type="button" class="btn btn-danger btn-sm btn-del-clip" data-cid="${escapeHtml(cl.id)}">&times;</button>` : ''}
-            </div>
+            ${meta.isLocalVideo ? `<video src="${escapeHtml(cl.clipUrl)}" controls playsinline preload="metadata" style="width:100%;max-height:220px;border-radius:8px;margin-top:0.5rem;background:#000;"></video>` : ''}
           </div>
         `;
       }).join('');
@@ -3414,20 +3420,66 @@ function setupProfileForm() {
     }
   });
 
-  // 6. Subir Highlight / Clip al Dossier Público
+  // 6. Subir Highlight / Clip al Dossier Público (Archivo local S3 o enlace externo)
+  const clipFileInp = document.getElementById('clip-file-input');
+  const clipFileStatus = document.getElementById('clip-file-status');
+  document.getElementById('btn-pick-clip-file')?.addEventListener('click', () => {
+    clipFileInp?.click();
+  });
+  clipFileInp?.addEventListener('change', () => {
+    const f = clipFileInp.files && clipFileInp.files[0];
+    if (!f) {
+      if (clipFileStatus) clipFileStatus.style.display = 'none';
+      return;
+    }
+    const mb = (f.size / (1024 * 1024)).toFixed(1);
+    if (f.size > 52_428_800) {
+      showToast('El video supera el límite de 50 MB.', true);
+      clipFileInp.value = '';
+      if (clipFileStatus) clipFileStatus.style.display = 'none';
+      return;
+    }
+    const titleInp = document.getElementById('clip-title-input');
+    if (titleInp && !titleInp.value.trim()) {
+      titleInp.value = f.name.replace(/\.[^/.]+$/, '').slice(0, 60);
+    }
+    if (clipFileStatus) {
+      clipFileStatus.innerText = `Video listo para subir: ${f.name} (${mb} MB)`;
+      clipFileStatus.style.display = 'block';
+    }
+  });
+
   document.getElementById('btn-add-clip')?.addEventListener('click', async () => {
     if (!state.currentUser || state.viewingProfileUsername) return;
     const titleInp = document.getElementById('clip-title-input');
     const urlInp = document.getElementById('clip-url-input');
     const gameSel = document.getElementById('clip-game-select');
-    const title = titleInp?.value?.trim() || '';
-    const clipUrl = urlInp?.value?.trim() || '';
+    const addBtn = document.getElementById('btn-add-clip');
+    const file = clipFileInp?.files && clipFileInp.files[0];
+
+    const title = titleInp?.value?.trim() || (file ? file.name.replace(/\.[^/.]+$/, '') : '');
+    let clipUrl = urlInp?.value?.trim() || '';
     const game = gameSel?.value || 'valorant';
-    if (!title || !clipUrl) {
-      showToast('Ingresa el título y el enlace del clip antes de agregar.', true);
+
+    if (!title || (!file && !clipUrl)) {
+      showToast('Selecciona un video de tu equipo o pega un enlace externo junto al título.', true);
       return;
     }
+
+    if (addBtn) {
+      addBtn.disabled = true;
+      addBtn.innerText = file ? 'Subiendo video...' : 'Guardando...';
+    }
     try {
+      if (file) {
+        const up = await API.uploadMediaFile(file, 'clips');
+        if (!up.ok || !up.data || !up.data.url) {
+          showToast((up.data && up.data.error) || 'No se pudo subir el video al servidor.', true);
+          return;
+        }
+        clipUrl = up.data.url;
+      }
+
       const { ok, data } = await API.addPlayerClip(state.currentUser.username, title, clipUrl, game);
       if (!ok) {
         showToast((data && data.error) || 'No se pudo guardar el highlight.', true);
@@ -3435,10 +3487,17 @@ function setupProfileForm() {
       }
       if (titleInp) titleInp.value = '';
       if (urlInp) urlInp.value = '';
+      if (clipFileInp) clipFileInp.value = '';
+      if (clipFileStatus) clipFileStatus.style.display = 'none';
       showToast('Highlight agregado a tu dossier público.');
       loadProfileAchievementsAndAnalytics();
     } catch (err) {
       showToast('Error al agregar clip.', true);
+    } finally {
+      if (addBtn) {
+        addBtn.disabled = false;
+        addBtn.innerText = '+ Agregar';
+      }
     }
   });
 }

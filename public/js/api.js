@@ -494,6 +494,20 @@ const API = {
     });
   },
 
+  async uploadMediaFile(file, folder = 'clips') {
+    const token = this.getAuthToken();
+    const headers = { 'Content-Type': file.type || 'video/mp4' };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const res = await fetch(`${this.baseUrl}/api/media/upload-raw?folder=${encodeURIComponent(folder)}`, {
+      method: 'POST',
+      headers,
+      body: file
+    });
+    let data = null;
+    try { data = await res.json(); } catch (e) {}
+    return { ok: res.ok, status: res.status, data };
+  },
+
   async deleteUserAccount(username) {
     return this.requestJson('/api/users/delete', {
       method: 'POST',

@@ -134,9 +134,9 @@ public class SeguridadUtil {
     public static boolean isValidClipUrl(String url) {
         if (url == null) return false;
         String clean = url.trim();
-        if (clean.isEmpty() || clean.length() > 600 || clean.matches(".*[\\s<>\"'].*")) return false;
+        if (clean.isEmpty() || clean.length() > 600 || clean.matches(".*[\\s<>\"'].*") || clean.contains("..")) return false;
         String lower = clean.toLowerCase(Locale.ROOT);
-        return lower.startsWith("https://") || lower.startsWith("http://");
+        return lower.startsWith("https://") || lower.startsWith("http://") || clean.startsWith("/api/media/");
     }
 
     public static String normalizarDiscordTag(String raw) {

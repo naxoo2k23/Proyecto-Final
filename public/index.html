@@ -843,15 +843,18 @@
                 <span class="privacy-pill">Dossier Público</span>
               </div>
               <p style="font-size:0.76rem;color:var(--text-muted);margin-bottom:0.75rem;">
-                Comparte jugadas de YouTube, Twitch o Medal para destacar en tu perfil público.
+                Sube un video directo desde tu PC o celular (MP4 / WebM, máx. 50 MB) o pega un enlace externo para destacar en tu perfil público.
               </p>
               <div id="profile-clip-add-wrap" class="clip-add-form">
                 <input type="text" id="clip-title-input" class="form-control" placeholder="Ej: Clutch 1v3 Ascent · Omen">
-                <div class="clip-add-row">
-                  <input type="url" id="clip-url-input" class="form-control" placeholder="https://www.youtube.com/watch?v=...">
-                  <select id="clip-game-select" class="form-select" style="width:140px;flex-shrink:0;"></select>
+                <div class="clip-add-row" style="flex-wrap:wrap;gap:0.45rem;">
+                  <input type="file" id="clip-file-input" accept="video/mp4,video/webm,video/quicktime" style="display:none;">
+                  <button type="button" id="btn-pick-clip-file" class="btn btn-secondary btn-sm" style="flex-shrink:0;">Subir Video Local</button>
+                  <input type="url" id="clip-url-input" class="form-control" placeholder="O pega enlace (YouTube, Twitch, Medal)..." style="flex:1;min-width:160px;">
+                  <select id="clip-game-select" class="form-select" style="width:130px;flex-shrink:0;"></select>
                   <button type="button" id="btn-add-clip" class="btn btn-primary btn-sm" style="flex-shrink:0;">+ Agregar</button>
                 </div>
+                <div id="clip-file-status" style="display:none;font-size:0.74rem;color:var(--color-cyan);margin-top:0.35rem;"></div>
               </div>
               <div id="prof-clips-list" class="prof-clips-list"></div>
             </div>
