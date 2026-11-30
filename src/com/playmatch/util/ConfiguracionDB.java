@@ -71,7 +71,7 @@ public class ConfiguracionDB {
         String eFrom = obtenerParam(dotEnv, "playmatch.email.from", "EMAIL_FROM");
         cfg.emailFrom = (eFrom != null && !eFrom.isEmpty()) ? eFrom : "onboarding@resend.dev";
         String eFromName = obtenerParam(dotEnv, "playmatch.email.from.name", "EMAIL_FROM_NAME");
-        cfg.emailFromName = (eFromName != null && !eFromName.isEmpty()) ? eFromName : "PlayMatch";
+        cfg.emailFromName = (eFromName != null && !eFromName.isEmpty()) ? eFromName : "ENFA PLAY";
 
         // Si las pruebas explícitas piden -Dplaymatch.db.path=..., forzar ruta SQLite
         String sysSqlite = System.getProperty("playmatch.db.path");
@@ -216,7 +216,7 @@ public class ConfiguracionDB {
     public String getBrevoApiKey() { return brevoApiKey; }
     public String getResendApiKey() { return resendApiKey; }
     public String getEmailFrom() { return emailFrom != null ? emailFrom : "onboarding@resend.dev"; }
-    public String getEmailFromName() { return emailFromName != null ? emailFromName : "PlayMatch"; }
+    public String getEmailFromName() { return emailFromName != null ? emailFromName : "ENFA PLAY"; }
     public boolean isEmailProviderConfigured() {
         return (brevoApiKey != null && !brevoApiKey.trim().isEmpty())
                 || (resendApiKey != null && !resendApiKey.trim().isEmpty());

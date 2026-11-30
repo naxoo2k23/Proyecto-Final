@@ -133,12 +133,12 @@ public class ServidorPlayMatch {
 
     private static boolean enviarCorreoVerificacion(ConfiguracionDB cfg, String destinatario, String username, String codigo) {
         String htmlContent = "<div style=\"font-family:Arial,sans-serif;max-width:520px;margin:0 auto;background:#0c0a14;color:#f8fafc;padding:28px;border-radius:12px;border:1px solid #2d2644;\">" +
-                "<h2 style=\"margin:0 0 12px;color:#ffffff;\">PlayMatch · Verificación de Correo</h2>" +
-                "<p style=\"color:#cbd5e1;font-size:14px;line-height:1.5;\">Hola <strong>@" + JsonUtils.escape(username) + "</strong>, ingresa el siguiente código de 6 dígitos para confirmar tu correo electrónico en PlayMatch:</p>" +
+                "<h2 style=\"margin:0 0 12px;color:#ffffff;\">ENFA PLAY · Verificación de Correo</h2>" +
+                "<p style=\"color:#cbd5e1;font-size:14px;line-height:1.5;\">Hola <strong>@" + JsonUtils.escape(username) + "</strong>, ingresa el siguiente código de 6 dígitos para confirmar tu correo electrónico en ENFA PLAY:</p>" +
                 "<div style=\"margin:22px 0;padding:16px;background:#151224;border-radius:8px;text-align:center;font-size:28px;font-weight:bold;letter-spacing:8px;color:#e11d48;\">" + JsonUtils.escape(codigo) + "</div>" +
                 "<p style=\"color:#94a3b8;font-size:12px;\">Este código expira en 15 minutos. Si no creaste esta cuenta, puedes ignorar este mensaje.</p>" +
                 "</div>";
-        String subject = "PlayMatch · Tu código de verificación es " + codigo;
+        String subject = "ENFA PLAY · Tu código de verificación es " + codigo;
 
         if (cfg.getBrevoApiKey() != null && !cfg.getBrevoApiKey().trim().isEmpty()) {
             try {
@@ -690,7 +690,7 @@ public class ServidorPlayMatch {
                         String toNum = telObjetivo.startsWith("+") ? telObjetivo : ("+" + digits);
                         String bodyStr = "To=" + URLEncoder.encode(toNum, "UTF-8") +
                                 "&From=" + URLEncoder.encode(fromNum, "UTF-8") +
-                                "&Body=" + URLEncoder.encode("PlayMatch: tu código de verificación es " + codigo, "UTF-8");
+                                "&Body=" + URLEncoder.encode("ENFA PLAY: tu código de verificación es " + codigo, "UTF-8");
                         HttpURLConnection tw = (HttpURLConnection) URI.create(
                                 "https://api.twilio.com/2010-04-01/Accounts/" + sid + "/Messages.json").toURL().openConnection();
                         tw.setRequestMethod("POST");

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PlayMatch · Crear Cuenta</title>
+  <title>ENFA PLAY · Crear Cuenta</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#e11d48">
@@ -49,7 +49,7 @@
               </svg>
             </div>
             <div class="pm-logo-text-wrap">
-              <span class="pm-wordmark" style="font-size:1.45rem;">PLAY<span class="pm-wordmark-accent">MATCH</span></span>
+              <span class="pm-wordmark" style="font-size:1.45rem;">ENFA <span class="pm-wordmark-accent">PLAY</span></span>
               <span class="pm-wordmark-sub">CHILEAN ESPORTS</span>
             </div>
           </a>
@@ -279,7 +279,7 @@
             sessionUser.emailVerified = true;
             localStorage.setItem('playmatch_user', JSON.stringify(sessionUser));
             alertBox.className = 'auth-alert success';
-            alertBox.innerText = '¡Correo verificado correctamente! Entrando a PlayMatch...';
+            alertBox.innerText = '¡Correo verificado correctamente! Entrando a ENFA PLAY...';
             setTimeout(() => { window.location.href = 'index.html'; }, 550);
           } else {
             alertBox.className = 'auth-alert error';

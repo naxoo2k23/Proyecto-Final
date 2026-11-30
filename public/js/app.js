@@ -300,7 +300,7 @@ function initRealtimeEvents() {
         loadFriendsInbox();
         if (d.sender && state.currentUser && d.sender.toLowerCase() !== state.currentUser.username.toLowerCase() &&
             (document.hidden || state.currentTab !== 'chat' || !state.activeDmFriend || state.activeDmFriend.toLowerCase() !== d.sender.toLowerCase())) {
-          showBrowserPushNotification(`Mensaje directo de @${d.sender}`, d.dm?.content || 'Nuevo mensaje en PlayMatch');
+          showBrowserPushNotification(`Mensaje directo de @${d.sender}`, d.dm?.content || 'Nuevo mensaje en ENFA PLAY');
         }
         if (state.activeDmFriend && d.sender &&
             (d.sender.toLowerCase() === state.activeDmFriend.toLowerCase() ||
@@ -344,9 +344,9 @@ function initRealtimeEvents() {
         loadFriendsInbox();
         loadInvites();
         if (d.type === 'friend_request' && d.from) {
-          showBrowserPushNotification('Nueva solicitud de amistad', `@${d.from} te envió una solicitud en PlayMatch`);
+          showBrowserPushNotification('Nueva solicitud de amistad', `@${d.from} te envió una solicitud en ENFA PLAY`);
         } else if (d.type === 'match_invite' && d.from) {
-          showBrowserPushNotification('Nueva invitación LFG', `@${d.from} te invitó a jugar ${d.game || 'PlayMatch'}`);
+          showBrowserPushNotification('Nueva invitación LFG', `@${d.from} te invitó a jugar ${d.game || 'ENFA PLAY'}`);
         }
         if (d.type === 'moderation_update') {
           loadLfgPlayers();
@@ -397,7 +397,7 @@ function setupPwaAndPush() {
   window.addEventListener('appinstalled', () => {
     deferredPwaPrompt = null;
     updateInstallVisibility(false);
-    showToast('¡PlayMatch instalado en tu dispositivo!');
+    showToast('¡ENFA PLAY instalado en tu dispositivo!');
   });
 
   const triggerInstall = async () => {
@@ -422,7 +422,7 @@ function setupPwaAndPush() {
     loadIntegrationsStatus();
     if (perm === 'granted') {
       showToast('Notificaciones Push del navegador activadas.');
-      showBrowserPushNotification('PlayMatch Notificaciones Activas', 'Recibirás alertas instantáneas de DMs e invitaciones.');
+      showBrowserPushNotification('ENFA PLAY Notificaciones Activas', 'Recibirás alertas instantáneas de DMs e invitaciones.');
     } else {
       showToast('Permiso de notificaciones no concedido en el navegador.', true);
     }
@@ -1957,7 +1957,7 @@ function renderIgSidebarList() {
   });
 
   const secDisc = document.createElement('div');
-  secDisc.innerHTML = `<div class="ig-req-group-title">Agregar Amigos de PlayMatch (${discover.length})</div>`;
+  secDisc.innerHTML = `<div class="ig-req-group-title">Agregar Amigos de ENFA PLAY (${discover.length})</div>`;
   if (discover.length === 0) {
     secDisc.innerHTML += `<div style="font-size:0.76rem;color:var(--text-muted);padding:0.35rem 0.6rem;">No hay más jugadores disponibles con ese filtro.</div>`;
   } else {
@@ -2021,7 +2021,7 @@ async function fetchActiveDmMessages(forceScroll = true) {
     const avEl = document.getElementById('ig-chat-avatar');
     if (avEl && friend.avatarUrl) avEl.src = friend.avatarUrl;
     setTextIfExists('ig-chat-username', `@${friend.username || state.activeDmFriend}`);
-    setTextIfExists('ig-chat-meta', `${friend.gameName || 'PlayMatch'} · ${friend.rank || 'Activo'} · ${Number(friend.starRating || 4.8).toFixed(1)}★`);
+    setTextIfExists('ig-chat-meta', `${friend.gameName || 'ENFA PLAY'} · ${friend.rank || 'Activo'} · ${Number(friend.starRating || 4.8).toFixed(1)}★`);
 
     const dcEl = document.getElementById('ig-chat-discord');
     if (dcEl) {
@@ -2053,7 +2053,7 @@ function renderActiveDmMessages(friend, messages, shouldScroll) {
     <div class="ig-profile-intro">
       <img src="${escapeHtml(friend.avatarUrl || defaultAvatarUrl(friend.username))}" alt="${escapeHtml(friend.username || '')}">
       <h4>@${escapeHtml(friend.username || '')}</h4>
-      <p>Amigos en PlayMatch · ${escapeHtml(friend.gameName || 'Multi-Juego')} ${friend.rank ? `(${escapeHtml(friend.rank)})` : ''}</p>
+      <p>Amigos en ENFA PLAY · ${escapeHtml(friend.gameName || 'Multi-Juego')} ${friend.rank ? `(${escapeHtml(friend.rank)})` : ''}</p>
     </div>
   `;
 
@@ -2094,7 +2094,7 @@ function renderActiveDmMessages(friend, messages, shouldScroll) {
             <strong style="color:#fff;font-size:0.83rem;">${escapeHtml(meta.title || 'Lobby de Escuadra')}</strong>
             <span class="lobby-slots-pill">${Number(meta.currentCount || 1)}/${Number(meta.maxSlots || 5)}</span>
           </div>
-          <div style="font-size:0.73rem;color:var(--color-cyan);">${escapeHtml(meta.gameName || 'PlayMatch')} · ${escapeHtml(meta.mode || 'Escuadra')}</div>
+          <div style="font-size:0.73rem;color:var(--color-cyan);">${escapeHtml(meta.gameName || 'ENFA PLAY')} · ${escapeHtml(meta.mode || 'Escuadra')}</div>
           <button type="button" class="btn btn-primary btn-sm btn-dm-join-lobby" data-lobby-id="${escapeHtml(meta.lobbyId || '')}" data-lobby-title="${escapeHtml(meta.title || 'Lobby')}" style="margin-top:0.25rem;">
             Unirse al Lobby
           </button>
@@ -2467,7 +2467,7 @@ function renderNotificationsPopover() {
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="var(--color-success)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
           <span>Solicitud de amistad de @${escapeHtml(r.username)}</span>
         </div>
-        <div class="notif-popover-item-sub">${escapeHtml(r.gameName || 'PlayMatch')} · ${Number(r.starRating || 4.8).toFixed(1)}★</div>
+        <div class="notif-popover-item-sub">${escapeHtml(r.gameName || 'ENFA PLAY')} · ${Number(r.starRating || 4.8).toFixed(1)}★</div>
         <div class="notif-popover-actions">
           <button type="button" class="btn btn-success btn-sm btn-notif-accept-fr" data-id="${escapeHtml(reqId)}" data-user="${escapeHtml(r.username)}">Aceptar</button>
           <button type="button" class="btn btn-danger btn-sm btn-notif-reject-fr" data-id="${escapeHtml(reqId)}" data-user="${escapeHtml(r.username)}">Rechazar</button>
@@ -2744,7 +2744,7 @@ function renderProfileIdentityBadges(profile = null, options = {}) {
     const passGame = document.getElementById('prof-pass-game-pill');
     if (passGame) {
       passGame.className = `badge-game ${profile.game || 'valorant'}`;
-      passGame.innerText = profile.gameName || profile.game || 'PlayMatch';
+      passGame.innerText = profile.gameName || profile.game || 'ENFA PLAY';
     }
     const passRank = document.getElementById('prof-pass-rank-pill');
     if (passRank) {
@@ -3798,7 +3798,7 @@ function setupModals() {
 function openMatchModal(username, game) {
   document.getElementById('match-target-user').value = username;
   const gameSel = document.getElementById('match-target-game');
-  let selectedLabel = game || 'PlayMatch';
+  let selectedLabel = game || 'ENFA PLAY';
   if (gameSel && gameSel.options.length > 0) {
     const targetLower = String(game || '').trim().toLowerCase();
     const matched = [...gameSel.options].find(
