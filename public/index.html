@@ -617,110 +617,112 @@
           <form id="profile-form">
             <!-- PESTAÑA 1: PERFIL COMPETITIVO + GUSTOS + PERSONALIZACIÓN -->
             <div class="profile-tab-pane active" id="ptab-overview">
-              <!-- TARJETA PERFIL GAMER -->
-              <div class="profile-panel" id="profile-competitive-card">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.3rem;">
-                  <h3 style="font-family:var(--font-display);font-size:1.05rem;margin:0;">Perfil Competitivo</h3>
-                  <span class="privacy-pill">Público</span>
-                </div>
-                <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:1.25rem;">
-                  Visible al buscar compañeros para formar escuadras compatibles.
-                </p>
+              <div class="profile-two-col">
+                <!-- COLUMNA IZQ: TARJETA PERFIL GAMER -->
+                <div class="profile-panel" id="profile-competitive-card">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.3rem;">
+                    <h3 style="font-family:var(--font-display);font-size:1.05rem;margin:0;">Perfil Competitivo</h3>
+                    <span class="privacy-pill">Público</span>
+                  </div>
+                  <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:1.15rem;">
+                    Visible al buscar compañeros para formar escuadras compatibles.
+                  </p>
 
-                <div class="form-group">
-                  <label class="form-label" for="prof-bio">Biografía</label>
-                  <textarea id="prof-bio" class="form-textarea" rows="2" placeholder="Describe tu estilo de juego o qué buscas en tu escuadra..."></textarea>
+                  <div class="form-group">
+                    <label class="form-label" for="prof-bio">Biografía</label>
+                    <textarea id="prof-bio" class="form-textarea" rows="3" placeholder="Describe tu estilo de juego o qué buscas en tu escuadra..."></textarea>
+                  </div>
+
+                  <div class="form-grid-2">
+                    <div>
+                      <label class="form-label" for="prof-region">Ciudad / Región</label>
+                      <input type="text" id="prof-region" class="form-control" placeholder="Región Metropolitana">
+                    </div>
+                    <div>
+                      <label class="form-label" for="prof-schedule">Horario Habitual</label>
+                      <input type="text" id="prof-schedule" class="form-control" placeholder="Noches (21:00 - 01:00)">
+                    </div>
+                  </div>
+
+                  <div class="form-grid-3" style="margin-top:0.85rem;">
+                    <div>
+                      <label class="form-label" for="prof-game">Juego Principal</label>
+                      <select id="prof-game" class="form-select"></select>
+                    </div>
+                    <div>
+                      <label class="form-label" for="prof-rank">Rango Oficial</label>
+                      <input type="text" id="prof-rank" class="form-control" placeholder="Inmortal 1">
+                    </div>
+                    <div>
+                      <label class="form-label" for="prof-role">Rol Preferido</label>
+                      <input type="text" id="prof-role" class="form-control" placeholder="Controlador">
+                    </div>
+                  </div>
+
+                  <div class="form-grid-2" style="margin-top:0.85rem;">
+                    <div>
+                      <label class="form-label" for="prof-riot">Riot / In-Game ID</label>
+                      <input type="text" id="prof-riot" class="form-control" placeholder="Jesus#CHI">
+                    </div>
+                    <div>
+                      <label class="form-label" for="prof-playstyle">Enfoque / Estilo</label>
+                      <select id="prof-playstyle" class="form-select">
+                        <option value="COMPETITIVE">Competitivo</option>
+                        <option value="TRYHARD">Tryhard / Rankeds</option>
+                        <option value="CASUAL">Casual / Chill</option>
+                      </select>
+                    </div>
+                  </div>
                 </div>
 
-                <div class="form-grid-2">
-                  <div>
-                    <label class="form-label" for="prof-region">Ciudad / Región</label>
-                    <input type="text" id="prof-region" class="form-control" placeholder="Región Metropolitana">
-                  </div>
-                  <div>
-                    <label class="form-label" for="prof-schedule">Horario Habitual</label>
-                    <input type="text" id="prof-schedule" class="form-control" placeholder="Noches (21:00 - 01:00)">
-                  </div>
-                </div>
-
-                <div class="form-grid-3" style="margin-top:0.9rem;">
-                  <div>
-                    <label class="form-label" for="prof-game">Juego Principal</label>
-                    <select id="prof-game" class="form-select"></select>
-                  </div>
-                  <div>
-                    <label class="form-label" for="prof-rank">Rango Oficial</label>
-                    <input type="text" id="prof-rank" class="form-control" placeholder="Inmortal 1">
-                  </div>
-                  <div>
-                    <label class="form-label" for="prof-role">Rol Preferido</label>
-                    <input type="text" id="prof-role" class="form-control" placeholder="Controlador">
-                  </div>
-                </div>
-
-                <div class="form-grid-2" style="margin-top:0.9rem;">
-                  <div>
-                    <label class="form-label" for="prof-riot">Riot / In-Game ID</label>
-                    <input type="text" id="prof-riot" class="form-control" placeholder="Jesus#CHI">
-                  </div>
-                  <div>
-                    <label class="form-label" for="prof-playstyle">Enfoque / Estilo</label>
-                    <select id="prof-playstyle" class="form-select">
-                      <option value="COMPETITIVE">Competitivo</option>
-                      <option value="TRYHARD">Tryhard / Rankeds</option>
-                      <option value="CASUAL">Casual / Chill</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              <!-- GUSTOS Y JUEGOS FAVORITOS -->
-              <div id="profile-tastes-panel" class="tastes-panel" style="margin-top:1.35rem;">
-                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:1rem;">
-                  <div>
+                <!-- COLUMNA DER: GUSTOS Y JUEGOS FAVORITOS -->
+                <div id="profile-tastes-panel" class="tastes-panel" style="margin-top:0;">
+                  <div style="margin-bottom:1rem;">
                     <h3 id="profile-tastes-heading" style="font-family:var(--font-display);font-size:1.05rem;color:#fff;margin:0;">
                       Mis Gustos y Juegos Favoritos
                     </h3>
                     <p style="font-size:0.78rem;color:var(--text-secondary);margin:0.2rem 0 0;">
-                      Selecciona los juegos, géneros y preferencias que más disfrutas; esto junto con tu valoración (★) mejora tus recomendaciones de compañeros.
+                      Mejora tus recomendaciones de compañeros con IA.
                     </p>
                   </div>
-                </div>
 
-                <div class="tastes-group">
-                  <span class="form-label">Otros Juegos que Disfruto</span>
-                  <div id="prof-fav-games-chips" class="tastes-chips-wrap"></div>
-                </div>
+                  <div class="tastes-group">
+                    <span class="form-label">Otros Juegos que Disfruto</span>
+                    <div id="prof-fav-games-chips" class="tastes-chips-wrap"></div>
+                  </div>
 
-                <div class="tastes-group">
-                  <span class="form-label">Géneros Favoritos</span>
-                  <div id="prof-fav-genres-chips" class="tastes-chips-wrap">
-                    <button type="button" class="taste-chip" data-value="Tactical FPS">Tactical FPS</button>
-                    <button type="button" class="taste-chip" data-value="Hero Shooter">Hero Shooter</button>
-                    <button type="button" class="taste-chip" data-value="Battle Royale">Battle Royale</button>
-                    <button type="button" class="taste-chip" data-value="MOBA">MOBA</button>
-                    <button type="button" class="taste-chip" data-value="Deportes / Arcade">Deportes / Arcade</button>
-                    <button type="button" class="taste-chip" data-value="Sandbox / Multijuego">Sandbox / Multijuego</button>
-                    <button type="button" class="taste-chip" data-value="Supervivencia / PvP">Supervivencia / PvP</button>
+                  <div class="tastes-group">
+                    <span class="form-label">Géneros Favoritos</span>
+                    <div id="prof-fav-genres-chips" class="tastes-chips-wrap">
+                      <button type="button" class="taste-chip" data-value="Tactical FPS">Tactical FPS</button>
+                      <button type="button" class="taste-chip" data-value="Hero Shooter">Hero Shooter</button>
+                      <button type="button" class="taste-chip" data-value="Battle Royale">Battle Royale</button>
+                      <button type="button" class="taste-chip" data-value="MOBA">MOBA</button>
+                      <button type="button" class="taste-chip" data-value="Deportes / Arcade">Deportes / Arcade</button>
+                      <button type="button" class="taste-chip" data-value="Sandbox / Multijuego">Sandbox / Multijuego</button>
+                      <button type="button" class="taste-chip" data-value="Supervivencia / PvP">Supervivencia / PvP</button>
+                    </div>
+                  </div>
+
+                  <div class="tastes-group" style="margin-bottom:0;">
+                    <span class="form-label">Preferencias de Escuadra y Ambiente</span>
+                    <div id="prof-play-prefs-chips" class="tastes-chips-wrap">
+                      <button type="button" class="taste-chip" data-value="Dúo">Dúo</button>
+                      <button type="button" class="taste-chip" data-value="Escuadra">Escuadra</button>
+                      <button type="button" class="taste-chip" data-value="Con Micrófono">Con Micrófono</button>
+                      <button type="button" class="taste-chip" data-value="Sin Toxicidad">Sin Toxicidad</button>
+                      <button type="button" class="taste-chip" data-value="Partidas Chill">Partidas Chill</button>
+                      <button type="button" class="taste-chip" data-value="Rankeds Tryhard">Rankeds Tryhard</button>
+                    </div>
                   </div>
                 </div>
+              </div>
 
-                <div class="tastes-group">
-                  <span class="form-label">Preferencias de Escuadra y Ambiente</span>
-                  <div id="prof-play-prefs-chips" class="tastes-chips-wrap">
-                    <button type="button" class="taste-chip" data-value="Dúo">Dúo</button>
-                    <button type="button" class="taste-chip" data-value="Escuadra">Escuadra</button>
-                    <button type="button" class="taste-chip" data-value="Con Micrófono">Con Micrófono</button>
-                    <button type="button" class="taste-chip" data-value="Sin Toxicidad">Sin Toxicidad</button>
-                    <button type="button" class="taste-chip" data-value="Partidas Chill">Partidas Chill</button>
-                    <button type="button" class="taste-chip" data-value="Rankeds Tryhard">Rankeds Tryhard</button>
-                  </div>
-                </div>
-
-                <!-- PERSONALIZACIÓN DE MARCO COMPETITIVO -->
-                <div class="tastes-group" style="margin-top:1.2rem;padding-top:1.1rem;border-top:1px solid var(--border-color);margin-bottom:0;">
-                  <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.55rem;">
-                    <span class="form-label" style="margin:0;">Marco Personalizado de Tarjeta y Avatar</span>
+              <!-- FILA INFERIOR: PERSONALIZACIÓN (MARCOS + TÍTULOS) -->
+              <div class="profile-two-col" style="margin-top:1.35rem;">
+                <div class="profile-panel">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.75rem;">
+                    <h3 style="font-family:var(--font-display);font-size:1rem;margin:0;">Marco de Tarjeta y Avatar</h3>
                     <span id="prof-card-frame-active-label" style="font-size:0.75rem;color:var(--color-cyan);font-weight:600;">Marco activo: Titanio Base</span>
                   </div>
                   <input type="hidden" id="prof-card-frame-value" value="NONE">
@@ -752,19 +754,18 @@
                   </div>
                 </div>
 
-                <!-- LOGROS Y TÍTULOS DESBLOQUEABLES -->
-                <div class="tastes-group" style="margin-top:1.2rem;margin-bottom:0;padding-top:1.1rem;border-top:1px solid var(--border-color);">
-                  <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.6rem;">
-                    <span class="form-label" style="margin:0;">Logros y Títulos Equipables</span>
+                <div class="profile-panel">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.75rem;">
+                    <h3 style="font-family:var(--font-display);font-size:1rem;margin:0;">Logros y Títulos Equipables</h3>
                     <span id="prof-equipped-title-label" style="font-size:0.75rem;color:var(--color-primary-light);font-weight:600;">Título activo: Ninguno</span>
                   </div>
                   <input type="hidden" id="prof-equipped-title-value" value="">
                   <div id="prof-title-picker" class="achievements-grid"></div>
                 </div>
+              </div>
 
-                <div id="prof-submit-row" style="margin-top:1.4rem;display:flex;justify-content:flex-end;">
-                  <button type="submit" class="btn btn-primary">Guardar Cambios y Gustos</button>
-                </div>
+              <div id="prof-submit-row" style="margin-top:1.35rem;display:flex;justify-content:flex-end;">
+                <button type="submit" class="btn btn-primary" style="padding:0.75rem 1.75rem;font-size:0.92rem;">Guardar Cambios y Gustos</button>
               </div>
             </div>
 
