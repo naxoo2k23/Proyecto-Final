@@ -2,6 +2,7 @@ package com.playmatch.util;
 
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
@@ -117,7 +118,7 @@ public class SeguridadUtil {
         if (lower.startsWith("https://") || lower.startsWith("http://")) {
             return true;
         }
-        return (clean.startsWith("/assets/") || clean.startsWith("/api/avatar?")) && !clean.contains("..");
+        return (clean.startsWith("/assets/") || clean.startsWith("/api/avatar?") || clean.startsWith("/api/media/")) && !clean.contains("..");
     }
 
     public static String normalizarMarcoPerfil(String raw) {
@@ -162,5 +163,56 @@ public class SeguridadUtil {
     public static String generarCodigoVerificacion6Digitos() {
         int code = 100000 + RANDOM.nextInt(900000);
         return String.valueOf(code);
+    }
+
+    private static String getTokenSecret() {
+        String s = System.getenv("AUTH_TOKEN_SECRET");
+        if (s != null && !s.trim().isEmpty()) return s.trim();
+        String dbUrl = System.getenv("DATABASE_URL");
+        if (dbUrl != null && !dbUrl.trim().isEmpty()) return "ep-secret:" + dbUrl.trim();
+        return "enfaplay-local-hmac-secret-2026";
+    }
+
+    public static String generarTokenSesion(String userId) {
+        if (userId == null || userId.trim().isEmpty()) return "";
+        long exp = System.currentTimeMillis() + (7L * 24L * 3600L * 1000L);
+        String payload = userId.trim() + "|" + exp;
+        String b64 = Base64.getUrlEncoder().withoutPadding().encodeToString(payload.getBytes(StandardCharsets.UTF_8));
+        String sig = hmacSha256Hex(getTokenSecret(), b64);
+        return "ep1." + b64 + "." + sig;
+    }
+
+    public static String validarTokenSesion(String token) {
+        if (token == null || !token.startsWith("ep1.")) return null;
+        String[] parts = token.split("\\.");
+        if (parts.length != 3) return null;
+        try {
+            String expected = hmacSha256Hex(getTokenSecret(), parts[1]);
+            if (!MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8), parts[2].getBytes(StandardCharsets.UTF_8))) {
+                return null;
+            }
+            String payload = new String(Base64.getUrlDecoder().decode(parts[1]), StandardCharsets.UTF_8);
+            int sep = payload.lastIndexOf('|');
+            if (sep <= 0) return null;
+            String userId = payload.substring(0, sep);
+            long exp = Long.parseLong(payload.substring(sep + 1));
+            if (System.currentTimeMillis() > exp) return null;
+            return userId;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    public static String hmacSha256Hex(String secret, String message) {
+        try {
+            javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+            mac.init(new javax.crypto.spec.SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            byte[] raw = mac.doFinal(message.getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder(raw.length * 2);
+            for (byte b : raw) sb.append(String.format("%02x", b));
+            return sb.toString();
+        } catch (Exception e) {
+            throw new IllegalStateException("Error HMAC-SHA256", e);
+        }
     }
 }

@@ -3131,9 +3131,16 @@ function setupProfileForm() {
     if (!file) return;
     try {
       const dataUrl = await resizeImageFileToDataUrl(file);
+      let finalAvatarUrl = dataUrl;
+      try {
+        const { ok, data } = await API.uploadMedia(file.name || 'avatar.jpg', 'image/jpeg', dataUrl, 'avatars');
+        if (ok && data && data.url) {
+          finalAvatarUrl = data.url;
+        }
+      } catch (uploadErr) { /* fallback to dataUrl */ }
       const prev = document.getElementById('prof-avatar-preview');
-      if (prev) prev.src = dataUrl;
-      await persistAvatarChange(dataUrl);
+      if (prev) prev.src = finalAvatarUrl;
+      await persistAvatarChange(finalAvatarUrl);
     } catch (err) {
       showToast(err.message || 'No se pudo procesar la imagen.', true);
     } finally {

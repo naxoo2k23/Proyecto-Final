@@ -35,6 +35,11 @@ public class ConfiguracionDB {
     private String resendApiKey;
     private String emailFrom;
     private String emailFromName;
+    private String s3Endpoint;
+    private String s3Bucket;
+    private String s3Region;
+    private String s3AccessKeyId;
+    private String s3SecretAccessKey;
 
     private ConfiguracionDB() {}
 
@@ -72,6 +77,12 @@ public class ConfiguracionDB {
         cfg.emailFrom = (eFrom != null && !eFrom.isEmpty()) ? eFrom : "onboarding@resend.dev";
         String eFromName = obtenerParam(dotEnv, "playmatch.email.from.name", "EMAIL_FROM_NAME");
         cfg.emailFromName = (eFromName != null && !eFromName.isEmpty()) ? eFromName : "ENFA PLAY";
+        cfg.s3Endpoint = obtenerParam(dotEnv, "playmatch.s3.endpoint", "S3_ENDPOINT");
+        cfg.s3Bucket = obtenerParam(dotEnv, "playmatch.s3.bucket", "S3_BUCKET");
+        String s3Reg = obtenerParam(dotEnv, "playmatch.s3.region", "S3_REGION");
+        cfg.s3Region = (s3Reg != null && !s3Reg.isEmpty()) ? s3Reg : "auto";
+        cfg.s3AccessKeyId = obtenerParam(dotEnv, "playmatch.s3.access.key", "S3_ACCESS_KEY_ID");
+        cfg.s3SecretAccessKey = obtenerParam(dotEnv, "playmatch.s3.secret.key", "S3_SECRET_ACCESS_KEY");
 
         // Si las pruebas explícitas piden -Dplaymatch.db.path=..., forzar ruta SQLite
         String sysSqlite = System.getProperty("playmatch.db.path");
@@ -220,6 +231,17 @@ public class ConfiguracionDB {
     public boolean isEmailProviderConfigured() {
         return (brevoApiKey != null && !brevoApiKey.trim().isEmpty())
                 || (resendApiKey != null && !resendApiKey.trim().isEmpty());
+    }
+    public String getS3Endpoint() { return s3Endpoint; }
+    public String getS3Bucket() { return s3Bucket; }
+    public String getS3Region() { return s3Region != null ? s3Region : "auto"; }
+    public String getS3AccessKeyId() { return s3AccessKeyId; }
+    public String getS3SecretAccessKey() { return s3SecretAccessKey; }
+    public boolean isS3Configured() {
+        return s3Endpoint != null && !s3Endpoint.trim().isEmpty()
+                && s3Bucket != null && !s3Bucket.trim().isEmpty()
+                && s3AccessKeyId != null && !s3AccessKeyId.trim().isEmpty()
+                && s3SecretAccessKey != null && !s3SecretAccessKey.trim().isEmpty();
     }
 
     public String getSafePostgresTarget() {

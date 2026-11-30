@@ -109,15 +109,40 @@
             </div>
           </div>
 
-          <div class="form-remember-row">
+          <div class="form-remember-row" style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
             <label class="checkbox-label" for="remember-me">
               <input type="checkbox" id="remember-me" checked>
               <span>Recordar contraseña</span>
             </label>
+            <a href="#" id="link-forgot-pw" style="font-size:0.8rem;color:var(--text-muted);text-decoration:underline;">¿Olvidaste tu contraseña?</a>
           </div>
 
           <button type="submit" class="btn btn-primary" id="btn-submit-login" style="width:100%;padding:0.74rem;font-size:0.95rem;">
             Acceder a ENFA PLAY
+          </button>
+        </form>
+
+        <form id="forgot-password-form" style="display:none;">
+          <div class="form-group">
+            <label class="form-label" for="forgot-identifier">Usuario o Correo Registrado</label>
+            <input type="text" id="forgot-identifier" class="form-control" placeholder="Ej: usuario@correo.com" required>
+          </div>
+          <div id="forgot-demo-hint" style="display:none;margin-bottom:0.85rem;padding:0.55rem 0.8rem;border-radius:8px;background:rgba(225,29,72,0.12);border:1px solid rgba(225,29,72,0.35);font-size:0.8rem;color:#fda4af;"></div>
+          <div id="forgot-step-2" style="display:none;">
+            <div class="form-group">
+              <label class="form-label" for="forgot-code">Código de 6 dígitos</label>
+              <input type="text" id="forgot-code" class="form-control" maxlength="6" placeholder="123456" inputmode="numeric" style="text-align:center;letter-spacing:0.3em;font-weight:700;">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="forgot-new-pw">Nueva Contraseña</label>
+              <input type="password" id="forgot-new-pw" class="form-control" placeholder="Mínimo 6 caracteres" autocomplete="new-password">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary" id="btn-forgot-submit" style="width:100%;padding:0.74rem;font-size:0.95rem;margin-bottom:0.65rem;">
+            Enviar Código al Correo
+          </button>
+          <button type="button" class="btn btn-secondary" id="btn-forgot-back" style="width:100%;padding:0.6rem;font-size:0.85rem;">
+            Volver al Inicio de Sesión
           </button>
         </form>
 
@@ -208,7 +233,98 @@
           alertBox.className = 'auth-alert error';
           alertBox.innerText = 'Error al comunicarse con el servidor Java. Verifica que esté activo en el puerto 8080.';
           submitBtn.disabled = false;
-          submitBtn.innerText = 'Acceder a PlayMatch';
+          submitBtn.innerText = 'Acceder a ENFA PLAY';
+        }
+      });
+
+      const forgotForm = document.getElementById('forgot-password-form');
+      const linkForgot = document.getElementById('link-forgot-pw');
+      const btnForgotBack = document.getElementById('btn-forgot-back');
+      const btnForgotSubmit = document.getElementById('btn-forgot-submit');
+      const forgotStep2 = document.getElementById('forgot-step-2');
+      const forgotDemoHint = document.getElementById('forgot-demo-hint');
+      let forgotCodeSent = false;
+
+      linkForgot?.addEventListener('click', (e) => {
+        e.preventDefault();
+        alertBox.className = 'auth-alert';
+        alertBox.innerText = '';
+        form.style.display = 'none';
+        forgotForm.style.display = 'block';
+        forgotCodeSent = false;
+        forgotStep2.style.display = 'none';
+        forgotDemoHint.style.display = 'none';
+        btnForgotSubmit.innerText = 'Enviar Código al Correo';
+        const currentVal = document.getElementById('login-username')?.value?.trim() || '';
+        if (currentVal) document.getElementById('forgot-identifier').value = currentVal;
+        document.getElementById('forgot-identifier')?.focus();
+      });
+
+      btnForgotBack?.addEventListener('click', () => {
+        forgotForm.style.display = 'none';
+        form.style.display = 'block';
+        alertBox.className = 'auth-alert';
+        alertBox.innerText = '';
+      });
+
+      forgotForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const identifier = document.getElementById('forgot-identifier')?.value?.trim() || '';
+        if (!identifier) return;
+        alertBox.className = 'auth-alert';
+        alertBox.innerText = '';
+        btnForgotSubmit.disabled = true;
+
+        try {
+          if (!forgotCodeSent) {
+            btnForgotSubmit.innerText = 'Enviando código...';
+            const { ok, data } = await API.requestPasswordReset(identifier);
+            if (ok) {
+              forgotCodeSent = true;
+              forgotStep2.style.display = 'block';
+              btnForgotSubmit.innerText = 'Restablecer Contraseña';
+              if (data && data.demoCode) {
+                forgotDemoHint.innerText = `Modo demo · Código: ${data.demoCode}`;
+                forgotDemoHint.style.display = 'block';
+              }
+              alertBox.className = 'auth-alert success';
+              alertBox.innerText = (data && data.message) || 'Revisa tu correo e ingresa el código.';
+            } else {
+              alertBox.className = 'auth-alert error';
+              alertBox.innerText = (data && data.error) || 'No se pudo enviar el código.';
+              btnForgotSubmit.innerText = 'Enviar Código al Correo';
+            }
+          } else {
+            const code = document.getElementById('forgot-code')?.value?.trim() || '';
+            const newPw = document.getElementById('forgot-new-pw')?.value || '';
+            if (!code || newPw.length < 6) {
+              alertBox.className = 'auth-alert error';
+              alertBox.innerText = 'Ingresa el código de 6 dígitos y una nueva contraseña (mínimo 6 caracteres).';
+              btnForgotSubmit.disabled = false;
+              return;
+            }
+            btnForgotSubmit.innerText = 'Actualizando contraseña...';
+            const { ok, data } = await API.confirmPasswordReset(identifier, code, newPw);
+            if (ok) {
+              alertBox.className = 'auth-alert success';
+              alertBox.innerText = (data && data.message) || 'Contraseña actualizada.';
+              document.getElementById('login-username').value = identifier;
+              document.getElementById('login-password').value = '';
+              setTimeout(() => {
+                forgotForm.style.display = 'none';
+                form.style.display = 'block';
+                document.getElementById('login-password')?.focus();
+              }, 900);
+            } else {
+              alertBox.className = 'auth-alert error';
+              alertBox.innerText = (data && data.error) || 'No se pudo restablecer la contraseña.';
+            }
+          }
+        } catch (err) {
+          alertBox.className = 'auth-alert error';
+          alertBox.innerText = 'Error al comunicarse con el servidor.';
+        } finally {
+          btnForgotSubmit.disabled = false;
         }
       });
       document.querySelectorAll('.collage-video').forEach((v, idx) => {

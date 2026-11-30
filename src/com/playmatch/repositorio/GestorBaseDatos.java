@@ -1328,6 +1328,20 @@ public class GestorBaseDatos {
         return null;
     }
 
+    public Usuario buscarUsuarioPorId(String id) {
+        if (id == null || id.trim().isEmpty()) return null;
+        String sql = "SELECT " + COLS_USER_SELECT + " FROM users WHERE id = ? LIMIT 1";
+        try (Connection conn = abrirConexion();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, id.trim());
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? mapearUsuario(rs) : null;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Error buscando usuario por id", e);
+        }
+    }
+
     public Usuario buscarUsuarioPorEmail(String email) {
         if (email == null || email.trim().isEmpty()) return null;
         String sql = "SELECT " + COLS_USER_SELECT + " FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1";
@@ -1496,6 +1510,21 @@ public class GestorBaseDatos {
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             throw new RuntimeException("Error marcando correo como verificado", e);
+        }
+    }
+
+    public synchronized boolean actualizarPasswordUsuario(String username, String newRawPassword) {
+        Usuario u = buscarUsuarioPorUsername(username);
+        if (u == null) return false;
+        String hash = SeguridadUtil.hashPassword(newRawPassword);
+        String sql = "UPDATE users SET password_hash = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?";
+        try (Connection conn = abrirConexion();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, hash);
+            ps.setString(2, u.getId());
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new RuntimeException("Error actualizando contraseña", e);
         }
     }
 

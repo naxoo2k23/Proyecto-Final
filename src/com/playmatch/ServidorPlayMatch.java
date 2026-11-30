@@ -6,6 +6,7 @@ import com.playmatch.servicio.ServicioRecomendacionIA;
 import com.playmatch.util.ConfiguracionDB;
 import com.playmatch.util.JsonUtils;
 import com.playmatch.util.SeguridadUtil;
+import com.playmatch.util.ServicioAlmacenamientoS3;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
@@ -30,6 +31,7 @@ public class ServidorPlayMatch {
     private static final Map<String, String> SESIONES_ACTIVAS = new ConcurrentHashMap<>();
     private static final Map<String, CodigoVerificacion> CODIGOS_TELEFONO = new ConcurrentHashMap<>();
     private static final Map<String, CodigoVerificacion> CODIGOS_EMAIL = new ConcurrentHashMap<>();
+    private static final Map<String, CodigoVerificacion> CODIGOS_RESET_PASSWORD = new ConcurrentHashMap<>();
     private static final Map<String, String> DISCORD_OAUTH_STATES = new ConcurrentHashMap<>();
     private static final Map<String, PresenciaJugador> PRESENCIA_JUGADORES = new ConcurrentHashMap<>();
     private static final List<SseClient> SSE_CLIENTES = new CopyOnWriteArrayList<>();
@@ -132,13 +134,24 @@ public class ServidorPlayMatch {
     }
 
     private static boolean enviarCorreoVerificacion(ConfiguracionDB cfg, String destinatario, String username, String codigo) {
+        return enviarCorreoConCodigo(
+                cfg,
+                destinatario,
+                username,
+                "ENFA PLAY · Tu código de verificación es " + codigo,
+                "ENFA PLAY · Verificación de Correo",
+                "ingresa el siguiente código de 6 dígitos para confirmar tu correo electrónico en ENFA PLAY:",
+                codigo
+        );
+    }
+
+    private static boolean enviarCorreoConCodigo(ConfiguracionDB cfg, String destinatario, String username, String subject, String titulo, String mensajeIntro, String codigo) {
         String htmlContent = "<div style=\"font-family:Arial,sans-serif;max-width:520px;margin:0 auto;background:#0c0a14;color:#f8fafc;padding:28px;border-radius:12px;border:1px solid #2d2644;\">" +
-                "<h2 style=\"margin:0 0 12px;color:#ffffff;\">ENFA PLAY · Verificación de Correo</h2>" +
-                "<p style=\"color:#cbd5e1;font-size:14px;line-height:1.5;\">Hola <strong>@" + JsonUtils.escape(username) + "</strong>, ingresa el siguiente código de 6 dígitos para confirmar tu correo electrónico en ENFA PLAY:</p>" +
+                "<h2 style=\"margin:0 0 12px;color:#ffffff;\">" + JsonUtils.escape(titulo) + "</h2>" +
+                "<p style=\"color:#cbd5e1;font-size:14px;line-height:1.5;\">Hola <strong>@" + JsonUtils.escape(username) + "</strong>, " + JsonUtils.escape(mensajeIntro) + "</p>" +
                 "<div style=\"margin:22px 0;padding:16px;background:#151224;border-radius:8px;text-align:center;font-size:28px;font-weight:bold;letter-spacing:8px;color:#e11d48;\">" + JsonUtils.escape(codigo) + "</div>" +
-                "<p style=\"color:#94a3b8;font-size:12px;\">Este código expira en 15 minutos. Si no creaste esta cuenta, puedes ignorar este mensaje.</p>" +
+                "<p style=\"color:#94a3b8;font-size:12px;\">Este código expira en 15 minutos. Si no solicitaste esta acción, puedes ignorar este mensaje.</p>" +
                 "</div>";
-        String subject = "ENFA PLAY · Tu código de verificación es " + codigo;
 
         if (cfg.getBrevoApiKey() != null && !cfg.getBrevoApiKey().trim().isEmpty()) {
             try {
@@ -229,6 +242,7 @@ public class ServidorPlayMatch {
         servidor.createContext("/api/friends", new ManejadorAmigos(db));
         servidor.createContext("/api/match", new ManejadorEmparejamiento(db));
         servidor.createContext("/api/avatar", new ManejadorAvatares());
+        servidor.createContext("/api/media", new ManejadorMedia(db));
         servidor.createContext("/", new ManejadorArchivosEstaticos());
 
         servidor.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
@@ -260,11 +274,14 @@ public class ServidorPlayMatch {
             Map<String, Integer> stats = db.obtenerEstadisticasGenerales();
             boolean geminiOk = db.getConfigDB() != null && db.getConfigDB().isGeminiConfigured();
             String geminiModel = db.getConfigDB() != null ? db.getConfigDB().getGeminiModel() : "gemini-3.8-flash";
+            boolean s3Ok = db.getConfigDB() != null && db.getConfigDB().isS3Configured();
+            String s3Bucket = (s3Ok && db.getConfigDB().getS3Bucket() != null) ? db.getConfigDB().getS3Bucket() : "local-disk";
             String json = "{" +
                     "\"status\":\"" + (dbOk ? "UP" : "DEGRADED") + "\"," +
-                    "\"project\":\"PlayMatch\"," +
+                    "\"project\":\"ENFA PLAY\"," +
                     "\"database\":{\"engine\":\"" + JsonUtils.escape(db.getNombreMotor()) + "\",\"isPostgres\":" + db.esPostgreSQL() + ",\"note\":\"" + JsonUtils.escape(db.getNotaEstadoMotor()) + "\",\"connected\":" + dbOk + ",\"sizeBytes\":" + db.getTamanoArchivoBytes() + "}," +
                     "\"ai\":{\"geminiConfigured\":" + geminiOk + ",\"model\":\"" + JsonUtils.escape(geminiModel) + "\"}," +
+                    "\"storage\":{\"s3Configured\":" + s3Ok + ",\"bucket\":\"" + JsonUtils.escape(s3Bucket) + "\"}," +
                     "\"counts\":{\"users\":" + stats.get("users") + ",\"games\":" + stats.get("games") + ",\"tournaments\":" + stats.get("tournaments") + "}" +
                     "}";
             enviarRespuestaJson(exchange, dbOk ? 200 : 503, json);
@@ -318,6 +335,10 @@ public class ServidorPlayMatch {
             String metodo = exchange.getRequestMethod();
             if ("OPTIONS".equalsIgnoreCase(metodo)) {
                 enviarRespuesta(exchange, 204, "");
+                return;
+            }
+            if (!"GET".equalsIgnoreCase(metodo) && autenticarBearer(exchange, db) == null) {
+                enviarError(exchange, 401, "Sesión inválida o expirada. Inicia sesión nuevamente.");
                 return;
             }
             if (!"GET".equalsIgnoreCase(metodo)) {
@@ -408,6 +429,10 @@ public class ServidorPlayMatch {
                 enviarRespuesta(exchange, 204, "");
                 return;
             }
+            if (!"GET".equalsIgnoreCase(metodo) && autenticarBearer(exchange, db) == null) {
+                enviarError(exchange, 401, "Sesión inválida o expirada. Inicia sesión nuevamente.");
+                return;
+            }
 
             try {
                 if ("GET".equalsIgnoreCase(metodo)) {
@@ -469,6 +494,10 @@ public class ServidorPlayMatch {
             String ruta = exchange.getRequestURI().getPath();
             if ("OPTIONS".equalsIgnoreCase(metodo)) {
                 enviarRespuesta(exchange, 204, "");
+                return;
+            }
+            if (!"GET".equalsIgnoreCase(metodo) && autenticarBearer(exchange, db) == null) {
+                enviarError(exchange, 401, "Sesión inválida o expirada. Inicia sesión nuevamente.");
                 return;
             }
 
@@ -815,6 +844,10 @@ public class ServidorPlayMatch {
                 enviarRespuesta(exchange, 204, "");
                 return;
             }
+            if (!"GET".equalsIgnoreCase(metodo) && autenticarBearer(exchange, db) == null) {
+                enviarError(exchange, 401, "Sesión inválida o expirada. Inicia sesión nuevamente.");
+                return;
+            }
 
             try {
                 if ("GET".equalsIgnoreCase(metodo)) {
@@ -1102,6 +1135,10 @@ public class ServidorPlayMatch {
                 enviarRespuesta(exchange, 204, "");
                 return;
             }
+            if (!"GET".equalsIgnoreCase(metodo) && autenticarBearer(exchange, db) == null) {
+                enviarError(exchange, 401, "Sesión inválida o expirada. Inicia sesión nuevamente.");
+                return;
+            }
             if (!"GET".equalsIgnoreCase(metodo)) {
                 enviarError(exchange, 405, "Método no permitido.");
                 return;
@@ -1259,7 +1296,7 @@ public class ServidorPlayMatch {
 
                         Usuario u = db.crearUsuario(username, email, password, telefono, gameCode);
                         PerfilJugador p = db.buscarPerfilPorUsername(u.getUsername());
-                        String token = "tok_" + UUID.randomUUID();
+                        String token = SeguridadUtil.generarTokenSesion(u.getId());
                         SESIONES_ACTIVAS.put(token, u.getId());
 
                         String emailCode = SeguridadUtil.generarCodigoVerificacion6Digitos();
@@ -1292,10 +1329,81 @@ public class ServidorPlayMatch {
                         }
 
                         PerfilJugador p = db.buscarPerfilPorUsername(u.getUsername());
-                        String token = "tok_" + UUID.randomUUID();
+                        String token = SeguridadUtil.generarTokenSesion(u.getId());
                         SESIONES_ACTIVAS.put(token, u.getId());
                         enviarRespuestaJson(exchange, 200,
                             "{\"token\":\"" + token + "\",\"user\":" + usuarioPrivadoAJson(u) + ",\"profile\":" + (p != null ? perfilAJson(p) : "null") + "}");
+
+                    } else if (ruta.endsWith("/forgot-password")) {
+                        String identifier = datos.get("identifier");
+                        if (identifier == null || identifier.trim().isEmpty()) {
+                            identifier = datos.get("email");
+                        }
+                        if (identifier == null || identifier.trim().isEmpty()) {
+                            enviarError(exchange, 400, "Ingresa tu usuario o correo electrónico.");
+                            return;
+                        }
+                        Usuario u = db.buscarUsuarioPorIdentificador(identifier.trim());
+                        if (u == null) {
+                            enviarError(exchange, 404, "No encontramos ninguna cuenta asociada a ese usuario o correo.");
+                            return;
+                        }
+                        String codigo = SeguridadUtil.generarCodigoVerificacion6Digitos();
+                        CODIGOS_RESET_PASSWORD.put(u.getId(), new CodigoVerificacion(codigo, u.getEmail(), System.currentTimeMillis() + 900_000L));
+                        ConfiguracionDB cfgMail = db.getConfigDB();
+                        if (cfgMail.isEmailProviderConfigured()) {
+                            boolean enviado = enviarCorreoConCodigo(
+                                    cfgMail,
+                                    u.getEmail(),
+                                    u.getUsername(),
+                                    "ENFA PLAY · Código para restablecer tu contraseña",
+                                    "ENFA PLAY · Recuperación de Contraseña",
+                                    "usa el siguiente código de 6 dígitos para restablecer tu contraseña en ENFA PLAY:",
+                                    codigo
+                            );
+                            if (enviado) {
+                                enviarRespuestaJson(exchange, 200, "{\"message\":\"Enviamos un código de recuperación a tu correo electrónico.\"}");
+                            } else {
+                                enviarError(exchange, 502, "No se pudo enviar el correo de recuperación.");
+                            }
+                        } else {
+                            enviarRespuestaJson(exchange, 200, "{\"message\":\"Código de recuperación generado (modo demo)\",\"demoCode\":\"" + codigo + "\"}");
+                        }
+
+                    } else if (ruta.endsWith("/reset-password")) {
+                        String identifier = datos.get("identifier");
+                        if (identifier == null || identifier.trim().isEmpty()) {
+                            identifier = datos.get("email");
+                        }
+                        String code = datos.get("code");
+                        String newPassword = datos.get("newPassword");
+                        if (identifier == null || identifier.trim().isEmpty() || code == null || code.trim().isEmpty() || newPassword == null || newPassword.isEmpty()) {
+                            enviarError(exchange, 400, "Completa el correo/usuario, el código y la nueva contraseña.");
+                            return;
+                        }
+                        if (newPassword.length() < 6) {
+                            enviarError(exchange, 400, "La nueva contraseña debe tener al menos 6 caracteres.");
+                            return;
+                        }
+                        Usuario u = db.buscarUsuarioPorIdentificador(identifier.trim());
+                        if (u == null) {
+                            enviarError(exchange, 404, "Cuenta no encontrada.");
+                            return;
+                        }
+                        CodigoVerificacion pendiente = CODIGOS_RESET_PASSWORD.get(u.getId());
+                        if (pendiente == null || System.currentTimeMillis() > pendiente.expiraEnMs) {
+                            CODIGOS_RESET_PASSWORD.remove(u.getId());
+                            enviarError(exchange, 400, "El código de recuperación expiró o no existe. Solicita uno nuevo.");
+                            return;
+                        }
+                        String limpio = code.trim();
+                        if (!MessageDigest.isEqual(pendiente.codigo.getBytes(StandardCharsets.UTF_8), limpio.getBytes(StandardCharsets.UTF_8))) {
+                            enviarError(exchange, 400, "Código incorrecto. Verifica los 6 dígitos.");
+                            return;
+                        }
+                        CODIGOS_RESET_PASSWORD.remove(u.getId());
+                        db.actualizarPasswordUsuario(u.getUsername(), newPassword);
+                        enviarRespuestaJson(exchange, 200, "{\"message\":\"Contraseña actualizada correctamente. Ya puedes iniciar sesión.\"}");
                     }
                 }
             } catch (Exception e) {
@@ -1316,6 +1424,10 @@ public class ServidorPlayMatch {
 
             if ("OPTIONS".equalsIgnoreCase(metodo)) {
                 enviarRespuesta(exchange, 204, "");
+                return;
+            }
+            if (!"GET".equalsIgnoreCase(metodo) && autenticarBearer(exchange, db) == null) {
+                enviarError(exchange, 401, "Sesión inválida o expirada. Inicia sesión nuevamente.");
                 return;
             }
 
@@ -1505,6 +1617,10 @@ public class ServidorPlayMatch {
                 enviarRespuesta(exchange, 204, "");
                 return;
             }
+            if (!"GET".equalsIgnoreCase(metodo) && autenticarBearer(exchange, db) == null) {
+                enviarError(exchange, 401, "Sesión inválida o expirada. Inicia sesión nuevamente.");
+                return;
+            }
 
             try {
                 if (ruta.startsWith("/api/chat/dm")) {
@@ -1688,6 +1804,10 @@ public class ServidorPlayMatch {
                 enviarRespuesta(exchange, 204, "");
                 return;
             }
+            if (!"GET".equalsIgnoreCase(metodo) && autenticarBearer(exchange, db) == null) {
+                enviarError(exchange, 401, "Sesión inválida o expirada. Inicia sesión nuevamente.");
+                return;
+            }
 
             try {
                 if ("GET".equalsIgnoreCase(metodo)) {
@@ -1779,6 +1899,10 @@ public class ServidorPlayMatch {
 
             if ("OPTIONS".equalsIgnoreCase(metodo)) {
                 enviarRespuesta(exchange, 204, "");
+                return;
+            }
+            if (!"GET".equalsIgnoreCase(metodo) && autenticarBearer(exchange, db) == null) {
+                enviarError(exchange, 401, "Sesión inválida o expirada. Inicia sesión nuevamente.");
                 return;
             }
 
@@ -1884,6 +2008,10 @@ public class ServidorPlayMatch {
                 enviarRespuesta(exchange, 204, "");
                 return;
             }
+            if (!"GET".equalsIgnoreCase(metodo) && autenticarBearer(exchange, db) == null) {
+                enviarError(exchange, 401, "Sesión inválida o expirada. Inicia sesión nuevamente.");
+                return;
+            }
             try {
                 if ("GET".equalsIgnoreCase(metodo)) {
                     Map<String, String> params = parseQueryParams(exchange.getRequestURI().getRawQuery());
@@ -1982,6 +2110,10 @@ public class ServidorPlayMatch {
                 enviarRespuesta(exchange, 204, "");
                 return;
             }
+            if (!"GET".equalsIgnoreCase(metodo) && autenticarBearer(exchange, db) == null) {
+                enviarError(exchange, 401, "Sesión inválida o expirada. Inicia sesión nuevamente.");
+                return;
+            }
             try {
                 if ("GET".equalsIgnoreCase(metodo) && ruta.endsWith("/blocks")) {
                     Map<String, String> params = parseQueryParams(exchange.getRequestURI().getRawQuery());
@@ -2042,6 +2174,100 @@ public class ServidorPlayMatch {
                 enviarError(exchange, 400, iae.getMessage());
             } catch (Exception e) {
                 enviarError(exchange, 500, "Error en moderación: " + e.getMessage());
+            }
+        }
+    }
+
+    static class ManejadorMedia implements HttpHandler {
+        private final GestorBaseDatos db;
+        public ManejadorMedia(GestorBaseDatos db) { this.db = db; }
+
+        @Override
+        public void handle(HttpExchange exchange) throws IOException {
+            agregarCabecerasCors(exchange);
+            String metodo = exchange.getRequestMethod();
+            String ruta = exchange.getRequestURI().getPath();
+            if ("OPTIONS".equalsIgnoreCase(metodo)) {
+                enviarRespuesta(exchange, 204, "");
+                return;
+            }
+            try {
+                if ("GET".equalsIgnoreCase(metodo)) {
+                    String prefix = "/api/media/";
+                    String key = ruta.startsWith(prefix) ? ruta.substring(prefix.length()) : "";
+                    if (key.isEmpty() || key.contains("..")) {
+                        enviarError(exchange, 400, "Clave de archivo inválida.");
+                        return;
+                    }
+                    ServicioAlmacenamientoS3.ObjetoMedia obj = ServicioAlmacenamientoS3.descargarObjeto(db.getConfigDB(), key);
+                    if (obj == null) {
+                        enviarError(exchange, 404, "Archivo multimedia no encontrado.");
+                        return;
+                    }
+                    exchange.getResponseHeaders().set("Content-Type", obj.contentType);
+                    exchange.getResponseHeaders().set("Cache-Control", "public, max-age=86400");
+                    exchange.sendResponseHeaders(200, obj.bytes.length);
+                    try (OutputStream os = exchange.getResponseBody()) {
+                        os.write(obj.bytes);
+                    }
+                    return;
+                }
+
+                if ("POST".equalsIgnoreCase(metodo) && ruta.endsWith("/upload")) {
+                    Usuario authUser = autenticarBearer(exchange, db);
+                    if (authUser == null) {
+                        enviarError(exchange, 401, "Sesión inválida o expirada. Inicia sesión nuevamente.");
+                        return;
+                    }
+                    String cuerpo = leerCuerpo(exchange);
+                    Map<String, String> datos = JsonUtils.parseSimpleJsonObject(cuerpo);
+                    String dataBase64 = datos.get("dataBase64");
+                    String contentType = datos.get("contentType");
+                    String folder = datos.get("folder");
+                    if (dataBase64 == null || dataBase64.trim().isEmpty()) {
+                        enviarError(exchange, 400, "Falta el contenido del archivo.");
+                        return;
+                    }
+                    String rawB64 = dataBase64.trim();
+                    if (rawB64.startsWith("data:") && rawB64.contains(",")) {
+                        int comma = rawB64.indexOf(',');
+                        String meta = rawB64.substring(5, comma);
+                        if ((contentType == null || contentType.isEmpty()) && meta.contains(";")) {
+                            contentType = meta.substring(0, meta.indexOf(';'));
+                        }
+                        rawB64 = rawB64.substring(comma + 1);
+                    }
+                    if (contentType == null || contentType.trim().isEmpty()) {
+                        contentType = "image/jpeg";
+                    }
+                    String ctLower = contentType.trim().toLowerCase(Locale.ROOT);
+                    String ext;
+                    if ("image/png".equals(ctLower)) ext = "png";
+                    else if ("image/jpeg".equals(ctLower) || "image/jpg".equals(ctLower)) ext = "jpg";
+                    else if ("image/webp".equals(ctLower)) ext = "webp";
+                    else if ("image/gif".equals(ctLower)) ext = "gif";
+                    else if ("video/mp4".equals(ctLower)) ext = "mp4";
+                    else if ("video/webm".equals(ctLower)) ext = "webm";
+                    else {
+                        enviarError(exchange, 400, "Tipo de archivo no permitido.");
+                        return;
+                    }
+                    byte[] bytes = Base64.getDecoder().decode(rawB64);
+                    if (bytes.length > 5_242_880) {
+                        enviarError(exchange, 413, "El archivo excede el límite de 5 MB.");
+                        return;
+                    }
+                    String safeFolder = ("avatars".equals(folder) || "clips".equals(folder)) ? folder : "media";
+                    String key = safeFolder + "/" + authUser.getId() + "/" + UUID.randomUUID() + "." + ext;
+                    String storageBackend = ServicioAlmacenamientoS3.subirObjeto(db.getConfigDB(), key, bytes, ctLower);
+                    String publicUrl = "/api/media/" + key;
+                    enviarRespuestaJson(exchange, 201,
+                            "{\"url\":\"" + JsonUtils.escape(publicUrl) + "\",\"key\":\"" + JsonUtils.escape(key) + "\",\"storage\":\"" + storageBackend + "\"}");
+                    return;
+                }
+                enviarError(exchange, 404, "Ruta multimedia no encontrada.");
+            } catch (Exception e) {
+                enviarError(exchange, 500, "Error procesando archivo multimedia: " + e.getMessage());
             }
         }
     }
@@ -2191,6 +2417,19 @@ public class ServidorPlayMatch {
             if (lower.endsWith(".ico")) return "image/x-icon";
             return "text/plain; charset=UTF-8";
         }
+    }
+
+    private static Usuario autenticarBearer(HttpExchange exchange, GestorBaseDatos db) {
+        String auth = exchange.getRequestHeaders().getFirst("Authorization");
+        if (auth == null || !auth.regionMatches(true, 0, "Bearer ", 0, 7)) return null;
+        String token = auth.substring(7).trim();
+        if (token.isEmpty()) return null;
+        String userId = SESIONES_ACTIVAS.get(token);
+        if (userId == null) {
+            userId = SeguridadUtil.validarTokenSesion(token);
+        }
+        if (userId == null || userId.isEmpty()) return null;
+        return db.buscarUsuarioPorId(userId);
     }
 
     private static String juegoAJson(Juego j) {

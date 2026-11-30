@@ -22,6 +22,15 @@ const API = {
       headers.Authorization = `Bearer ${token}`;
     }
     const res = await fetch(`${this.baseUrl}${url}`, Object.assign({}, options, { headers }));
+    if (res.status === 401 && !String(url).startsWith('/api/auth/')) {
+      try {
+        localStorage.removeItem('playmatch_user');
+        sessionStorage.removeItem('playmatch_user');
+        if (!window.location.pathname.endsWith('login.html') && !window.location.pathname.endsWith('registro.html')) {
+          window.location.replace('login.html?expired=1');
+        }
+      } catch (e) {}
+    }
     let data = null;
     try {
       data = await res.json();
@@ -458,6 +467,30 @@ const API = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, code })
+    });
+  },
+
+  async requestPasswordReset(identifier) {
+    return this.requestJson('/api/auth/forgot-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier })
+    });
+  },
+
+  async confirmPasswordReset(identifier, code, newPassword) {
+    return this.requestJson('/api/auth/reset-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier, code, newPassword })
+    });
+  },
+
+  async uploadMedia(fileName, contentType, dataBase64, folder = 'media') {
+    return this.requestJson('/api/media/upload', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fileName, contentType, dataBase64, folder })
     });
   }
 };

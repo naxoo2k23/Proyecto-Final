@@ -1,4 +1,4 @@
-const CACHE_NAME = 'playmatch-shell-v13';
+const CACHE_NAME = 'playmatch-shell-v14';
 const SHELL_URLS = [
   '/',
   '/index.html',
