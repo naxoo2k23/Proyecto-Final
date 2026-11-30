@@ -544,6 +544,9 @@ public class GestorBaseDatos {
 
     private void sembrarDatosInicialesSiVacio(Connection conn) throws SQLException {
         boolean seedDemo = "true".equalsIgnoreCase(System.getenv("SEED_DEMO_DATA"));
+        if (contarFilas(conn, "games") < JUEGOS_CATALOGO_BASE.length) {
+            sembrarJuegos(conn);
+        }
         if (contarFilas(conn, "games") > 0 && (!seedDemo || contarFilas(conn, "users") > 0)) {
             if (!seedDemo) {
                 limpiarCuentasDemoPrehechas(conn);
@@ -676,7 +679,22 @@ public class GestorBaseDatos {
          "#0ea5e9", "/assets/games/roblox.jpg", 9},
         {"g-mc", "minecraft", "Minecraft", "Supervivencia / PvP", "Multiplataforma", 4,
          "Supervivencia cooperativa, Realms, SkyWars, BedWars y servidores competitivos en equipo.",
-         "#22c55e", "/assets/games/minecraft.jpg", 10}
+         "#22c55e", "/assets/games/minecraft.jpg", 10},
+        {"g-dbd", "dead-by-daylight", "Dead by Daylight", "Survival Horror 4v1", "Multiplataforma", 4,
+         "Terror asimétrico 4 sobrevivientes contra 1 asesino con coordinación, perks y rescates en equipo.",
+         "#b91c1c", "/assets/games/dead-by-daylight.svg", 11},
+        {"g-wz", "warzone", "Call of Duty: Warzone", "Battle Royale", "Multiplataforma", 4,
+         "Battle Royale y Resurgimiento en tríos y cuartetos con loadouts tácticos y comunicación por voz.",
+         "#10b981", "/assets/games/warzone.svg", 12},
+        {"g-r6", "rainbow-six-siege", "Rainbow Six Siege", "Tactical FPS", "PC / Consola", 5,
+         "Shooter táctico 5v5 de destrucción estratégica, operadores y coordinación defensiva y de ataque.",
+         "#38bdf8", "/assets/games/rainbow-six-siege.svg", 13},
+        {"g-dota2", "dota2", "Dota 2", "MOBA", "PC (Steam)", 5,
+         "MOBA competitivo 5v5 de alta profundidad estratégica, rotaciones, drafting y torneos.",
+         "#dc2626", "/assets/games/dota2.svg", 14},
+        {"g-fc", "ea-fc", "EA Sports FC", "Deportes / Clubes Pro", "Multiplataforma", 11,
+         "Fútbol competitivo en Clubes Pro, Rush y Ultimate Team cooperativo.",
+         "#22c55e", "/assets/games/ea-fc.svg", 15}
     };
 
     private static final String[][] MENSAJES_CANALES_INICIALES = {
@@ -2689,6 +2707,54 @@ public class GestorBaseDatos {
             throw new RuntimeException("Error cargando bandeja de amigos y mensajes", e);
         }
 
+        // Agregar hilos de mensajes directos con usuarios que aún no son amigos
+        Set<String> friendIds = new HashSet<>();
+        for (Map<String, Object> f : friends) {
+            Object uid = f.get("userId");
+            if (uid != null) friendIds.add(String.valueOf(uid));
+        }
+        try (Connection connDm = abrirConexion()) {
+            for (String partnerId : lastMsgMap.keySet()) {
+                if (friendIds.contains(partnerId)) continue;
+                String sqlP = "SELECT u.id AS partner_id, u.username, u.avatar_url, " +
+                        "pp.star_rating, pp.rating_count, pp.discord_tag, pp.discord_connected, " +
+                        "pgs.in_game_rank, pgs.preferred_role, g.code AS game_code, g.name AS game_name " +
+                        "FROM users u " +
+                        "LEFT JOIN player_profiles pp ON pp.user_id = u.id " +
+                        "LEFT JOIN player_game_stats pgs ON pgs.user_id = u.id AND pgs.is_primary = 1 " +
+                        "LEFT JOIN games g ON pgs.game_id = g.id " +
+                        "WHERE u.id = ? LIMIT 1";
+                try (PreparedStatement pp = connDm.prepareStatement(sqlP)) {
+                    pp.setString(1, partnerId);
+                    try (ResultSet rs = pp.executeQuery()) {
+                        if (rs.next()) {
+                            Map<String, Object> item = new LinkedHashMap<>();
+                            String uname = rs.getString("username");
+                            String av = rs.getString("avatar_url");
+                            item.put("userId", partnerId);
+                            item.put("username", uname);
+                            item.put("avatarUrl", (av != null && !av.isEmpty()) ? av : avatarPorDefecto(uname));
+                            item.put("gameCode", nullSafe(rs.getString("game_code")));
+                            item.put("gameName", nullSafe(rs.getString("game_name")));
+                            item.put("rank", nullSafe(rs.getString("in_game_rank")));
+                            item.put("role", nullSafe(rs.getString("preferred_role")));
+                            item.put("discordTag", nullSafe(rs.getString("discord_tag")));
+                            item.put("discordConnected", rs.getInt("discord_connected") == 1);
+                            double sr = rs.getDouble("star_rating");
+                            item.put("starRating", rs.wasNull() ? 4.8 : Math.round(sr * 10.0) / 10.0);
+                            item.put("lastMessage", lastMsgMap.getOrDefault(partnerId, ""));
+                            item.put("lastSender", lastSenderMap.getOrDefault(partnerId, ""));
+                            item.put("lastTime", lastTimeMap.getOrDefault(partnerId, ""));
+                            item.put("lastTimestampMs", lastMsMap.getOrDefault(partnerId, 0L));
+                            item.put("unreadCount", unreadMap.getOrDefault(partnerId, 0));
+                            friends.add(item);
+                            friendIds.add(partnerId);
+                        }
+                    }
+                }
+            }
+        } catch (SQLException ignored) {}
+
         // Ordenar hilos de conversación estilo Instagram: mensajes más recientes arriba
         friends.sort((a, b) -> {
             long msA = ((Number) a.get("lastTimestampMs")).longValue();
@@ -2882,8 +2948,8 @@ public class GestorBaseDatos {
         }
 
         try (Connection conn = abrirConexion()) {
-            if (!sonAmigosAceptados(conn, me.getId(), friend.getId())) {
-                throw new SecurityException("Solo puedes chatear directamente con amigos aceptados.");
+            if (estanBloqueados(conn, me.getId(), friend.getId())) {
+                throw new SecurityException("No puedes chatear porque existe un bloqueo activo.");
             }
 
             if (marcarLeidos) {
@@ -3001,9 +3067,6 @@ public class GestorBaseDatos {
         try (Connection conn = abrirConexion()) {
             if (estanBloqueados(conn, sender.getId(), receiver.getId())) {
                 throw new SecurityException("No puedes enviar mensajes directos porque existe un bloqueo activo.");
-            }
-            if (!sonAmigosAceptados(conn, sender.getId(), receiver.getId())) {
-                throw new SecurityException("Deben ser amigos aceptados para enviarse mensajes directos.");
             }
 
             if ("LOBBY_INVITE".equals(tipo)) {

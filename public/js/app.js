@@ -1596,16 +1596,17 @@ function getFriendStatus(username) {
 function buildFriendActionButtonHtml(username) {
   const safe = escapeHtml(username);
   const st = getFriendStatus(username);
+  const chatBtn = `<button type="button" class="btn btn-secondary btn-sm btn-dm-friend" data-user="${safe}" style="display:inline-flex;align-items:center;gap:0.3rem;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Chatear</button>`;
   if (st === 'ACCEPTED') {
-    return `<button type="button" class="btn btn-secondary btn-sm btn-dm-friend" data-user="${safe}" style="display:inline-flex;align-items:center;gap:0.3rem;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Chatear</button>`;
+    return chatBtn;
   }
   if (st === 'PENDING_INCOMING') {
-    return `<button type="button" class="btn btn-success btn-sm btn-accept-friend-inline" data-user="${safe}">Aceptar Amigo</button>`;
+    return `${chatBtn} <button type="button" class="btn btn-success btn-sm btn-accept-friend-inline" data-user="${safe}">Aceptar Amigo</button>`;
   }
   if (st === 'PENDING_OUTGOING') {
-    return `<button type="button" class="btn btn-secondary btn-sm" disabled style="opacity:0.7;">Solicitud enviada</button>`;
+    return `${chatBtn} <button type="button" class="btn btn-secondary btn-sm" disabled style="opacity:0.7;">Pendiente</button>`;
   }
-  return `<button type="button" class="btn btn-secondary btn-sm btn-add-friend" data-user="${safe}">+ Amigo</button>`;
+  return `${chatBtn} <button type="button" class="btn btn-secondary btn-sm btn-add-friend" data-user="${safe}">+ Amigo</button>`;
 }
 
 function bindFriendActionButtons(container) {

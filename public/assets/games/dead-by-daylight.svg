@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="800" y2="450" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1a0508"/>
+      <stop offset="55%" stop-color="#450a14"/>
+      <stop offset="100%" stop-color="#09070b"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg)"/>
+  <g opacity="0.22" stroke="#ef4444" stroke-width="10" stroke-linecap="round">
+    <path d="M290 95 L290 250"/><path d="M345 80 L345 265"/><path d="M400 85 L400 260"/><path d="M455 95 L455 250"/>
+    <path d="M240 220 L500 130"/>
+  </g>
+  <text x="400" y="315" text-anchor="middle" fill="#ffffff" font-family="Arial,sans-serif" font-weight="800" font-size="48" letter-spacing="4">DEAD BY DAYLIGHT</text>
+  <text x="400" y="355" text-anchor="middle" fill="#fca5a5" font-family="Arial,sans-serif" font-weight="600" font-size="18" letter-spacing="6">SURVIVAL HORROR · 4v1</text>
+</svg>

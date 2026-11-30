@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="800" y2="450" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#051a14"/>
+      <stop offset="55%" stop-color="#064e3b"/>
+      <stop offset="100%" stop-color="#070a09"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg)"/>
+  <circle cx="400" cy="175" r="78" stroke="#10b981" stroke-width="4" opacity="0.35"/>
+  <path d="M400 75V120M400 230V275M300 175H345M455 175H500" stroke="#34d399" stroke-width="4" opacity="0.45"/>
+  <text x="400" y="315" text-anchor="middle" fill="#ffffff" font-family="Arial,sans-serif" font-weight="800" font-size="44" letter-spacing="4">COD: WARZONE</text>
+  <text x="400" y="355" text-anchor="middle" fill="#6ee7b7" font-family="Arial,sans-serif" font-weight="600" font-size="18" letter-spacing="6">BATTLE ROYALE · RESURGIMIENTO</text>
+</svg>
