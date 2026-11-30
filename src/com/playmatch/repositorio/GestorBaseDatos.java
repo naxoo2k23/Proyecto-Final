@@ -543,7 +543,11 @@ public class GestorBaseDatos {
     }
 
     private void sembrarDatosInicialesSiVacio(Connection conn) throws SQLException {
-        if (contarFilas(conn, "games") > 0 && contarFilas(conn, "users") > 0) {
+        boolean seedDemo = "true".equalsIgnoreCase(System.getenv("SEED_DEMO_DATA"));
+        if (contarFilas(conn, "games") > 0 && (!seedDemo || contarFilas(conn, "users") > 0)) {
+            if (!seedDemo) {
+                limpiarCuentasDemoPrehechas(conn);
+            }
             return;
         }
 
@@ -553,14 +557,18 @@ public class GestorBaseDatos {
             if (contarFilas(conn, "games") == 0) {
                 sembrarJuegos(conn);
             }
-            if (contarFilas(conn, "users") == 0) {
-                sembrarUsuariosYPerfiles(conn);
-            }
-            if (contarFilas(conn, "tournaments") == 0) {
-                sembrarTorneosYBrackets(conn);
-            }
-            if (contarFilas(conn, "chat_messages") == 0) {
-                sembrarMensajesIniciales(conn);
+            if (seedDemo) {
+                if (contarFilas(conn, "users") == 0) {
+                    sembrarUsuariosYPerfiles(conn);
+                }
+                if (contarFilas(conn, "tournaments") == 0) {
+                    sembrarTorneosYBrackets(conn);
+                }
+                if (contarFilas(conn, "chat_messages") == 0) {
+                    sembrarMensajesIniciales(conn);
+                }
+            } else {
+                limpiarCuentasDemoPrehechas(conn);
             }
             conn.commit();
         } catch (SQLException e) {
@@ -568,6 +576,16 @@ public class GestorBaseDatos {
             throw e;
         } finally {
             conn.setAutoCommit(prevAutoCommit);
+        }
+    }
+
+    private void limpiarCuentasDemoPrehechas(Connection conn) {
+        try (Statement st = conn.createStatement()) {
+            st.execute("DELETE FROM chat_messages WHERE id IN ('msg-1','msg-2','msg-3','msg-4','msg-5','msg-6') " +
+                    "OR sender_id IN ('u-1','u-2','u-3','u-4','u-5','u-6','u-7','u-8','8176a6de-30d2-47d2-b13e-f0fff8734ad6');");
+            st.execute("DELETE FROM users WHERE id IN ('u-1','u-2','u-3','u-4','u-5','u-6','u-7','u-8','8176a6de-30d2-47d2-b13e-f0fff8734ad6');");
+        } catch (SQLException e) {
+            System.err.println("[DB] Aviso limpiando cuentas demo: " + e.getMessage());
         }
     }
 
@@ -1401,7 +1419,7 @@ public class GestorBaseDatos {
                 try (PreparedStatement ps = conn.prepareStatement(sqlProfile)) {
                     ps.setString(1, profileId);
                     ps.setString(2, userId);
-                    ps.setString(3, "Nuevo jugador registrado en PlayMatch. Listo para competir.");
+                    ps.setString(3, "Nuevo jugador registrado en ENFA PLAY. Listo para competir.");
                     ps.setString(4, cleanUser + "#CHI");
                     ps.setString(5, cleanFavGame);
                     ps.executeUpdate();
