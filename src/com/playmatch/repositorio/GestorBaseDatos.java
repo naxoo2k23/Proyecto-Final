@@ -544,9 +544,7 @@ public class GestorBaseDatos {
 
     private void sembrarDatosInicialesSiVacio(Connection conn) throws SQLException {
         boolean seedDemo = "true".equalsIgnoreCase(System.getenv("SEED_DEMO_DATA"));
-        if (contarFilas(conn, "games") < JUEGOS_CATALOGO_BASE.length) {
-            sembrarJuegos(conn);
-        }
+        sembrarJuegos(conn);
         if (contarFilas(conn, "games") > 0 && (!seedDemo || contarFilas(conn, "users") > 0)) {
             if (!seedDemo) {
                 limpiarCuentasDemoPrehechas(conn);
@@ -682,19 +680,19 @@ public class GestorBaseDatos {
          "#22c55e", "/assets/games/minecraft.jpg", 10},
         {"g-dbd", "dead-by-daylight", "Dead by Daylight", "Survival Horror 4v1", "Multiplataforma", 4,
          "Terror asimétrico 4 sobrevivientes contra 1 asesino con coordinación, perks y rescates en equipo.",
-         "#b91c1c", "/assets/games/dead-by-daylight.svg", 11},
+         "#b91c1c", "/assets/games/dead-by-daylight.jpg", 11},
         {"g-wz", "warzone", "Call of Duty: Warzone", "Battle Royale", "Multiplataforma", 4,
          "Battle Royale y Resurgimiento en tríos y cuartetos con loadouts tácticos y comunicación por voz.",
-         "#10b981", "/assets/games/warzone.svg", 12},
+         "#10b981", "/assets/games/warzone.jpg", 12},
         {"g-r6", "rainbow-six-siege", "Rainbow Six Siege", "Tactical FPS", "PC / Consola", 5,
          "Shooter táctico 5v5 de destrucción estratégica, operadores y coordinación defensiva y de ataque.",
-         "#38bdf8", "/assets/games/rainbow-six-siege.svg", 13},
+         "#38bdf8", "/assets/games/rainbow-six-siege.jpg", 13},
         {"g-dota2", "dota2", "Dota 2", "MOBA", "PC (Steam)", 5,
          "MOBA competitivo 5v5 de alta profundidad estratégica, rotaciones, drafting y torneos.",
-         "#dc2626", "/assets/games/dota2.svg", 14},
+         "#dc2626", "/assets/games/dota2.jpg", 14},
         {"g-fc", "ea-fc", "EA Sports FC", "Deportes / Clubes Pro", "Multiplataforma", 11,
          "Fútbol competitivo en Clubes Pro, Rush y Ultimate Team cooperativo.",
-         "#22c55e", "/assets/games/ea-fc.svg", 15}
+         "#22c55e", "/assets/games/ea-fc.jpg", 15}
     };
 
     private static final String[][] MENSAJES_CANALES_INICIALES = {
@@ -728,6 +726,15 @@ public class GestorBaseDatos {
                 ps.addBatch();
             }
             ps.executeBatch();
+        }
+        try (PreparedStatement pu = conn.prepareStatement(
+                "UPDATE games SET banner_url = ? WHERE id = ? AND banner_url LIKE '%.svg'")) {
+            for (Object[] j : JUEGOS_CATALOGO_BASE) {
+                pu.setString(1, (String) j[8]);
+                pu.setString(2, (String) j[0]);
+                pu.addBatch();
+            }
+            pu.executeBatch();
         }
     }
 
