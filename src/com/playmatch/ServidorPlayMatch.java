@@ -29,6 +29,7 @@ public class ServidorPlayMatch {
     private static final String DIRECTORIO_PUBLICO = "public";
     private static final Map<String, String> SESIONES_ACTIVAS = new ConcurrentHashMap<>();
     private static final Map<String, CodigoVerificacion> CODIGOS_TELEFONO = new ConcurrentHashMap<>();
+    private static final Map<String, CodigoVerificacion> CODIGOS_EMAIL = new ConcurrentHashMap<>();
     private static final Map<String, String> DISCORD_OAUTH_STATES = new ConcurrentHashMap<>();
     private static final Map<String, PresenciaJugador> PRESENCIA_JUGADORES = new ConcurrentHashMap<>();
     private static final List<SseClient> SSE_CLIENTES = new CopyOnWriteArrayList<>();
@@ -128,6 +129,70 @@ public class ServidorPlayMatch {
             this.telefonoNormalizado = telefonoNormalizado;
             this.expiraEnMs = expiraEnMs;
         }
+    }
+
+    private static boolean enviarCorreoVerificacion(ConfiguracionDB cfg, String destinatario, String username, String codigo) {
+        String htmlContent = "<div style=\"font-family:Arial,sans-serif;max-width:520px;margin:0 auto;background:#0c0a14;color:#f8fafc;padding:28px;border-radius:12px;border:1px solid #2d2644;\">" +
+                "<h2 style=\"margin:0 0 12px;color:#ffffff;\">PlayMatch · Verificación de Correo</h2>" +
+                "<p style=\"color:#cbd5e1;font-size:14px;line-height:1.5;\">Hola <strong>@" + JsonUtils.escape(username) + "</strong>, ingresa el siguiente código de 6 dígitos para confirmar tu correo electrónico en PlayMatch:</p>" +
+                "<div style=\"margin:22px 0;padding:16px;background:#151224;border-radius:8px;text-align:center;font-size:28px;font-weight:bold;letter-spacing:8px;color:#e11d48;\">" + JsonUtils.escape(codigo) + "</div>" +
+                "<p style=\"color:#94a3b8;font-size:12px;\">Este código expira en 15 minutos. Si no creaste esta cuenta, puedes ignorar este mensaje.</p>" +
+                "</div>";
+        String subject = "PlayMatch · Tu código de verificación es " + codigo;
+
+        if (cfg.getBrevoApiKey() != null && !cfg.getBrevoApiKey().trim().isEmpty()) {
+            try {
+                String payload = "{" +
+                        "\"sender\":{\"name\":\"" + JsonUtils.escape(cfg.getEmailFromName()) + "\",\"email\":\"" + JsonUtils.escape(cfg.getEmailFrom()) + "\"}," +
+                        "\"to\":[{\"email\":\"" + JsonUtils.escape(destinatario) + "\",\"name\":\"" + JsonUtils.escape(username) + "\"}]," +
+                        "\"subject\":\"" + JsonUtils.escape(subject) + "\"," +
+                        "\"htmlContent\":\"" + JsonUtils.escape(htmlContent) + "\"" +
+                        "}";
+                HttpURLConnection conn = (HttpURLConnection) URI.create("https://api.brevo.com/v3/smtp/email").toURL().openConnection();
+                conn.setRequestMethod("POST");
+                conn.setRequestProperty("api-key", cfg.getBrevoApiKey().trim());
+                conn.setRequestProperty("Content-Type", "application/json");
+                conn.setRequestProperty("Accept", "application/json");
+                conn.setDoOutput(true);
+                conn.setConnectTimeout(7000);
+                conn.setReadTimeout(7000);
+                try (OutputStream os = conn.getOutputStream()) {
+                    os.write(payload.getBytes(StandardCharsets.UTF_8));
+                }
+                int code = conn.getResponseCode();
+                if (code >= 200 && code < 300) return true;
+                System.err.println("[Email] Brevo devolvió HTTP " + code);
+            } catch (Exception e) {
+                System.err.println("[Email] Error enviando vía Brevo: " + e.getMessage());
+            }
+        }
+
+        if (cfg.getResendApiKey() != null && !cfg.getResendApiKey().trim().isEmpty()) {
+            try {
+                String payload = "{" +
+                        "\"from\":\"" + JsonUtils.escape(cfg.getEmailFromName() + " <" + cfg.getEmailFrom() + ">") + "\"," +
+                        "\"to\":[\"" + JsonUtils.escape(destinatario) + "\"]," +
+                        "\"subject\":\"" + JsonUtils.escape(subject) + "\"," +
+                        "\"html\":\"" + JsonUtils.escape(htmlContent) + "\"" +
+                        "}";
+                HttpURLConnection conn = (HttpURLConnection) URI.create("https://api.resend.com/emails").toURL().openConnection();
+                conn.setRequestMethod("POST");
+                conn.setRequestProperty("Authorization", "Bearer " + cfg.getResendApiKey().trim());
+                conn.setRequestProperty("Content-Type", "application/json");
+                conn.setDoOutput(true);
+                conn.setConnectTimeout(7000);
+                conn.setReadTimeout(7000);
+                try (OutputStream os = conn.getOutputStream()) {
+                    os.write(payload.getBytes(StandardCharsets.UTF_8));
+                }
+                int code = conn.getResponseCode();
+                if (code >= 200 && code < 300) return true;
+                System.err.println("[Email] Resend devolvió HTTP " + code);
+            } catch (Exception e) {
+                System.err.println("[Email] Error enviando vía Resend: " + e.getMessage());
+            }
+        }
+        return false;
     }
 
     public static void main(String[] args) throws IOException {
@@ -521,6 +586,75 @@ public class ServidorPlayMatch {
                     db.actualizarAvatarUsuario(actual.getUsername(), avatarUrl);
                     Usuario actualizado = db.buscarUsuarioPorUsername(actual.getUsername());
                     enviarRespuestaJson(exchange, 200, "{\"message\":\"Foto de perfil actualizada\",\"user\":" + usuarioPrivadoAJson(actualizado) + "}");
+
+                } else if ("POST".equalsIgnoreCase(metodo) && ruta.endsWith("/email/request-code")) {
+                    String cuerpo = leerCuerpo(exchange);
+                    Map<String, String> datos = JsonUtils.parseSimpleJsonObject(cuerpo);
+                    String username = datos.get("username");
+                    String email = datos.get("email");
+
+                    if (username == null || username.trim().isEmpty()) {
+                        enviarError(exchange, 400, "Falta identificar el usuario.");
+                        return;
+                    }
+                    Usuario actual = db.buscarUsuarioPorUsername(username);
+                    if (actual == null) {
+                        enviarError(exchange, 404, "Usuario no encontrado.");
+                        return;
+                    }
+                    String emailObjetivo = (email != null && !email.trim().isEmpty()) ? email.trim().toLowerCase(Locale.ROOT) : actual.getEmail();
+                    if (!SeguridadUtil.isValidEmail(emailObjetivo)) {
+                        enviarError(exchange, 400, "Ingresa un correo electrónico válido para verificar tu cuenta.");
+                        return;
+                    }
+                    if (!emailObjetivo.equalsIgnoreCase(actual.getEmail())) {
+                        Usuario dup = db.buscarUsuarioPorEmail(emailObjetivo);
+                        if (dup != null && !dup.getId().equals(actual.getId())) {
+                            enviarError(exchange, 409, "Ese correo electrónico ya pertenece a otra cuenta.");
+                            return;
+                        }
+                        db.actualizarCuentaUsuario(actual.getUsername(), emailObjetivo, null);
+                    }
+                    String codigo = SeguridadUtil.generarCodigoVerificacion6Digitos();
+                    CODIGOS_EMAIL.put(actual.getId(), new CodigoVerificacion(codigo, emailObjetivo, System.currentTimeMillis() + 900_000L));
+                    ConfiguracionDB cfgMail = db.getConfigDB();
+                    if (cfgMail.isEmailProviderConfigured()) {
+                        boolean enviado = enviarCorreoVerificacion(cfgMail, emailObjetivo, actual.getUsername(), codigo);
+                        if (enviado) {
+                            enviarRespuestaJson(exchange, 200, "{\"message\":\"Código de verificación enviado a tu correo electrónico.\"}");
+                        } else {
+                            enviarError(exchange, 502, "No se pudo enviar el correo de verificación. Revisa la configuración del proveedor.");
+                        }
+                    } else {
+                        enviarRespuestaJson(exchange, 200, "{\"message\":\"Código de verificación generado (modo demo)\",\"demoCode\":\"" + codigo + "\"}");
+                    }
+
+                } else if ("POST".equalsIgnoreCase(metodo) && ruta.endsWith("/email/verify")) {
+                    String cuerpo = leerCuerpo(exchange);
+                    Map<String, String> datos = JsonUtils.parseSimpleJsonObject(cuerpo);
+                    String username = datos.get("username");
+                    String code = datos.get("code");
+
+                    Usuario actual = db.buscarUsuarioPorUsername(username);
+                    if (actual == null) {
+                        enviarError(exchange, 404, "Usuario no encontrado.");
+                        return;
+                    }
+                    CodigoVerificacion pendiente = CODIGOS_EMAIL.get(actual.getId());
+                    if (pendiente == null || System.currentTimeMillis() > pendiente.expiraEnMs) {
+                        CODIGOS_EMAIL.remove(actual.getId());
+                        enviarError(exchange, 400, "No hay un código activo o ya expiró. Solicita uno nuevo.");
+                        return;
+                    }
+                    String limpio = code != null ? code.trim() : "";
+                    if (!MessageDigest.isEqual(pendiente.codigo.getBytes(StandardCharsets.UTF_8), limpio.getBytes(StandardCharsets.UTF_8))) {
+                        enviarError(exchange, 400, "Código incorrecto. Revisa los 6 dígitos e intenta nuevamente.");
+                        return;
+                    }
+                    CODIGOS_EMAIL.remove(actual.getId());
+                    db.marcarEmailVerificado(actual.getUsername());
+                    Usuario actualizado = db.buscarUsuarioPorUsername(actual.getUsername());
+                    enviarRespuestaJson(exchange, 200, "{\"message\":\"Correo electrónico verificado correctamente\",\"user\":" + usuarioPrivadoAJson(actualizado) + "}");
 
                 } else if ("POST".equalsIgnoreCase(metodo) && ruta.endsWith("/phone/request-code")) {
                     String cuerpo = leerCuerpo(exchange);
@@ -1127,8 +1261,20 @@ public class ServidorPlayMatch {
                         PerfilJugador p = db.buscarPerfilPorUsername(u.getUsername());
                         String token = "tok_" + UUID.randomUUID();
                         SESIONES_ACTIVAS.put(token, u.getId());
+
+                        String emailCode = SeguridadUtil.generarCodigoVerificacion6Digitos();
+                        CODIGOS_EMAIL.put(u.getId(), new CodigoVerificacion(emailCode, u.getEmail(), System.currentTimeMillis() + 900_000L));
+                        ConfiguracionDB cfgMail = db.getConfigDB();
+                        boolean emailSent = false;
+                        String emailDemoField = "";
+                        if (cfgMail.isEmailProviderConfigured()) {
+                            emailSent = enviarCorreoVerificacion(cfgMail, u.getEmail(), u.getUsername(), emailCode);
+                        } else {
+                            emailDemoField = ",\"emailDemoCode\":\"" + emailCode + "\"";
+                        }
+
                         enviarRespuestaJson(exchange, 201,
-                            "{\"message\":\"Usuario registrado y persistido en la base de datos\",\"token\":\"" + token + "\",\"user\":" + usuarioPrivadoAJson(u) + ",\"profile\":" + (p != null ? perfilAJson(p) : "null") + "}");
+                            "{\"message\":\"Usuario registrado y persistido en la base de datos\",\"token\":\"" + token + "\",\"emailVerificationSent\":" + emailSent + emailDemoField + ",\"user\":" + usuarioPrivadoAJson(u) + ",\"profile\":" + (p != null ? perfilAJson(p) : "null") + "}");
 
                     } else if (ruta.endsWith("/login")) {
                         String identifier = datos.get("username");
@@ -2105,6 +2251,7 @@ public class ServidorPlayMatch {
                 "\"telefono\":\"" + JsonUtils.escape(u.getTelefono() != null ? u.getTelefono() : "") + "\"," +
                 "\"hasPhone\":" + (u.getTelefono() != null && !u.getTelefono().trim().isEmpty()) + "," +
                 "\"phoneVerified\":" + u.isTelefonoVerificado() + "," +
+                "\"emailVerified\":" + u.isEmailVerificado() + "," +
                 "\"role\":\"" + JsonUtils.escape(u.getRol()) + "\"," +
                 "\"avatarUrl\":\"" + JsonUtils.escape(u.getAvatarUrl()) + "\"," +
                 "\"createdAt\":\"" + JsonUtils.escape(u.getFechaCreacion()) + "\"" +
@@ -2119,6 +2266,7 @@ public class ServidorPlayMatch {
                 "\"telefono\":\"\"," +
                 "\"hasPhone\":" + (u.getTelefono() != null && !u.getTelefono().trim().isEmpty()) + "," +
                 "\"phoneVerified\":" + u.isTelefonoVerificado() + "," +
+                "\"emailVerified\":" + u.isEmailVerificado() + "," +
                 "\"role\":\"" + JsonUtils.escape(u.getRol()) + "\"," +
                 "\"avatarUrl\":\"" + JsonUtils.escape(u.getAvatarUrl()) + "\"," +
                 "\"createdAt\":\"" + JsonUtils.escape(u.getFechaCreacion()) + "\"" +

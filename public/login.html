@@ -96,7 +96,7 @@
         <form id="login-form">
           <div class="form-group">
             <label class="form-label" for="login-username">Usuario, Gamertag o Correo</label>
-            <input type="text" id="login-username" class="form-control" placeholder="Ej: Jesus_Villasanti o usuario@playmatch.cl" required autocomplete="username" autofocus>
+            <input type="text" id="login-username" class="form-control" placeholder="Ej: usuario@correo.com" required autocomplete="username" autofocus>
           </div>
 
           <div class="form-group">
@@ -125,47 +125,13 @@
           ¿No tienes una cuenta aún?
           <a href="registro.html">Regístrate aquí</a>
         </div>
-
-        <div class="auth-seed-hint">
-          <div>Acceso rápido cuentas registradas (clic para autocompletar):</div>
-          <div class="demo-user-pills">
-            <span class="demo-user-pill" onclick="fillDemoLogin('Jesus_Villasanti', 'admin123')">Jesus_Villasanti</span>
-            <span class="demo-user-pill" onclick="fillDemoLogin('Datrikk', 'password123')">Datrikk</span>
-            <span class="demo-user-pill" onclick="fillDemoLogin('dididong', 'password123')">dididong</span>
-            <span class="demo-user-pill" onclick="fillDemoLogin('luchi', 'password123')">luchi</span>
-            <span class="demo-user-pill" onclick="fillDemoLogin('jaeliug', 'password123')">jaeliug</span>
-            <span class="demo-user-pill" onclick="fillDemoLogin('pepitogamer67', 'password123')">pepitogamer67</span>
-          </div>
-          <div style="margin-top:0.45rem;font-size:0.71rem;">
-            Claves: <code>Jesus_Villasanti</code> → <code>admin123</code> · Demás cuentas → <code>password123</code>
-          </div>
-        </div>
-      </div>
-
-      <div class="login-status-pill">
-        <span class="pulse-dot"></span>
-        <span id="auth-db-footer">Motor Activo · Java 21 SE + PostgreSQL / SQLite JDBC</span>
       </div>
     </div>
   </div>
 
   <script src="js/api.js"></script>
   <script>
-    function fillDemoLogin(user, pass) {
-      document.getElementById('login-username').value = user;
-      document.getElementById('login-password').value = pass;
-      document.getElementById('login-username').focus();
-    }
-
     document.addEventListener('DOMContentLoaded', () => {
-      // Mostrar motor JDBC activo en footer
-      API.getHealth().then(h => {
-        const el = document.getElementById('auth-db-footer');
-        if (el && h && h.database && h.database.engine) {
-          el.innerText = `Motor Activo · Java 21 SE + ${h.database.engine}`;
-        }
-      });
-
       // Toggle visibilidad de contraseña
       document.getElementById('toggle-login-pw')?.addEventListener('click', () => {
         const inp = document.getElementById('login-password');
@@ -207,6 +173,7 @@
               email: res.user.email,
               telefono: res.user.telefono || '',
               phoneVerified: Boolean(res.user.phoneVerified),
+              emailVerified: Boolean(res.user.emailVerified),
               role: res.user.role || 'GAMER',
               avatar: res.user.avatarUrl || `/api/avatar?u=${encodeURIComponent(res.user.username)}`,
               reputation: (res.profile && res.profile.reputationScore) || 100,

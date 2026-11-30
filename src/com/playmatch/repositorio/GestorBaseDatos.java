@@ -247,6 +247,7 @@ public class GestorBaseDatos {
                 st.execute("ALTER TABLE games ADD COLUMN IF NOT EXISTS is_active INT DEFAULT 1;");
                 st.execute("ALTER TABLE games ADD COLUMN IF NOT EXISTS sort_order INT DEFAULT 100;");
                 st.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_verified INT NOT NULL DEFAULT 0;");
+                st.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified INT NOT NULL DEFAULT 0;");
                 st.execute("ALTER TABLE users ALTER COLUMN avatar_url TYPE TEXT;");
                 st.execute("ALTER TABLE chat_messages ALTER COLUMN sender_avatar TYPE TEXT;");
                 st.execute("ALTER TABLE player_profiles ADD COLUMN IF NOT EXISTS discord_id VARCHAR(40) DEFAULT '';");
@@ -273,6 +274,7 @@ public class GestorBaseDatos {
                 {"games", "is_active", "INT DEFAULT 1"},
                 {"games", "sort_order", "INT DEFAULT 100"},
                 {"users", "phone_verified", "INT NOT NULL DEFAULT 0"},
+                {"users", "email_verified", "INT NOT NULL DEFAULT 0"},
                 {"player_profiles", "discord_id", "VARCHAR(40) DEFAULT ''"},
                 {"player_profiles", "discord_connected", "INT NOT NULL DEFAULT 0"},
                 {"player_profiles", "favorite_games", "VARCHAR(255) DEFAULT ''"},
@@ -301,6 +303,7 @@ public class GestorBaseDatos {
         }
         try (Statement st = conn.createStatement()) {
             st.execute("UPDATE users SET phone_verified = 1 WHERE id IN ('u-1','u-2','u-3','u-4','u-5','u-6','u-7') AND phone_verified = 0 AND telefono <> '';");
+            st.execute("UPDATE users SET email_verified = 1 WHERE id IN ('u-1','u-2','u-3','u-4','u-5','u-6','u-7') AND email_verified = 0;");
             st.execute("UPDATE player_profiles SET discord_connected = 1 WHERE id IN ('p-1','p-2','p-3','p-4','p-5','p-6') AND discord_connected = 0 AND discord_tag IS NOT NULL AND discord_tag <> '';");
             st.execute("UPDATE tournament_matches SET round_index = 2, next_match_order = 0, next_slot = 0 WHERE tournament_id = 't-3' AND match_order = 3 AND round_index = 1;");
             st.execute("UPDATE tournament_matches SET round_index = 1, next_match_order = 3, next_slot = 1 WHERE tournament_id = 't-3' AND match_order = 1 AND next_match_order = 0;");
@@ -432,6 +435,7 @@ public class GestorBaseDatos {
                 "email VARCHAR(120) NOT NULL UNIQUE, password_hash VARCHAR(255) NOT NULL, " +
                 "avatar_url TEXT, telefono VARCHAR(30) NOT NULL DEFAULT '', " +
                 "phone_verified INT NOT NULL DEFAULT 0, " +
+                "email_verified INT NOT NULL DEFAULT 0, " +
                 "role VARCHAR(20) NOT NULL DEFAULT 'GAMER', " +
                 "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);" +
                 "CREATE TABLE IF NOT EXISTS player_profiles (" +
@@ -1274,7 +1278,7 @@ public class GestorBaseDatos {
     }
 
     private static final String COLS_USER_SELECT =
-            "id, username, email, password_hash, avatar_url, telefono, phone_verified, role, created_at";
+            "id, username, email, password_hash, avatar_url, telefono, phone_verified, email_verified, role, created_at";
 
     public List<Usuario> obtenerTodosLosUsuarios(String filtroBusqueda) {
         boolean tieneFiltro = filtroBusqueda != null && !filtroBusqueda.trim().isEmpty();
@@ -1420,15 +1424,18 @@ public class GestorBaseDatos {
                 : u.getEmail();
         String telFinal = nuevoTelefono != null ? nuevoTelefono.trim() : u.getTelefono();
         boolean phoneUnchanged = telFinal.equals(u.getTelefono() != null ? u.getTelefono().trim() : "");
+        boolean emailUnchanged = emailFinal.equalsIgnoreCase(u.getEmail() != null ? u.getEmail().trim() : "");
         int verifiedFlag = (phoneUnchanged && u.isTelefonoVerificado()) ? 1 : 0;
+        int emailVerifiedFlag = (emailUnchanged && u.isEmailVerificado()) ? 1 : 0;
 
-        String sql = "UPDATE users SET email = ?, telefono = ?, phone_verified = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?";
+        String sql = "UPDATE users SET email = ?, telefono = ?, phone_verified = ?, email_verified = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?";
         try (Connection conn = abrirConexion();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, emailFinal);
             ps.setString(2, telFinal);
             ps.setInt(3, verifiedFlag);
-            ps.setString(4, u.getId());
+            ps.setInt(4, emailVerifiedFlag);
+            ps.setString(5, u.getId());
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             throw new RuntimeException("Error actualizando datos de cuenta", e);
@@ -1479,6 +1486,19 @@ public class GestorBaseDatos {
         }
     }
 
+    public synchronized boolean marcarEmailVerificado(String username) {
+        Usuario u = buscarUsuarioPorUsername(username);
+        if (u == null) return false;
+        String sql = "UPDATE users SET email_verified = 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?";
+        try (Connection conn = abrirConexion();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, u.getId());
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new RuntimeException("Error marcando correo como verificado", e);
+        }
+    }
+
     private String resolverGameId(Connection conn, String codeONombre) throws SQLException {
         String target = (codeONombre != null && !codeONombre.trim().isEmpty()) ? codeONombre.trim() : "valorant";
         String sql = "SELECT id FROM games WHERE LOWER(code) = LOWER(?) OR LOWER(id) = LOWER(?) OR LOWER(name) = LOWER(?) LIMIT 1";
@@ -1506,6 +1526,7 @@ public class GestorBaseDatos {
             rs.getString("avatar_url"),
             rs.getString("telefono"),
             rs.getInt("phone_verified") == 1,
+            rs.getInt("email_verified") == 1,
             limpiarTimestamp(rs.getString("created_at"))
         );
     }
@@ -3228,6 +3249,7 @@ public class GestorBaseDatos {
         out.put("rolePlatform", targetUser.getRol());
         out.put("avatarUrl", avatar);
         out.put("phoneVerified", targetUser.isTelefonoVerificado());
+        out.put("emailVerified", targetUser.isEmailVerificado());
         out.put("createdAt", nullSafe(targetUser.getFechaCreacion()));
 
         if (p != null) {

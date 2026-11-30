@@ -443,5 +443,21 @@ const API = {
       body: JSON.stringify({ username, password })
     });
     return data;
+  },
+
+  async requestEmailVerification(username, email = '') {
+    return this.requestJson('/api/users/email/request-code', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, email })
+    });
+  },
+
+  async verifyEmailCode(username, code) {
+    return this.requestJson('/api/users/email/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, code })
+    });
   }
 };

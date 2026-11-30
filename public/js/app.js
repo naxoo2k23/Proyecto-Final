@@ -2541,6 +2541,7 @@ function syncProfileSession(userObj) {
   if (userObj.email !== undefined) state.currentUser.email = userObj.email;
   if (userObj.telefono !== undefined) state.currentUser.telefono = userObj.telefono;
   if (userObj.phoneVerified !== undefined) state.currentUser.phoneVerified = Boolean(userObj.phoneVerified);
+  if (userObj.emailVerified !== undefined) state.currentUser.emailVerified = Boolean(userObj.emailVerified);
   if (userObj.avatarUrl) state.currentUser.avatar = userObj.avatarUrl;
   const storage = localStorage.getItem('playmatch_user') ? localStorage : sessionStorage;
   storage.setItem('playmatch_user', JSON.stringify(state.currentUser));
@@ -2661,6 +2662,7 @@ function renderProfileIdentityBadges(profile = null, options = {}) {
   }
 
   const verified = Boolean(subject.phoneVerified);
+  const emailVerified = Boolean(subject.emailVerified);
   const phoneBadge = document.getElementById('prof-phone-badge');
   if (phoneBadge) {
     phoneBadge.className = `status-pill ${verified ? 'verified' : 'pending'}`;
@@ -2671,6 +2673,15 @@ function renderProfileIdentityBadges(profile = null, options = {}) {
     if (phoneStatus) {
       phoneStatus.className = `status-pill ${verified ? 'verified' : 'pending'}`;
       phoneStatus.innerText = verified ? 'Cuenta Verificada (Privado)' : 'Teléfono sin verificar';
+    }
+    const emailStatus = document.getElementById('prof-email-status-pill');
+    if (emailStatus) {
+      emailStatus.className = `status-pill ${emailVerified ? 'verified' : 'pending'}`;
+      emailStatus.innerText = emailVerified ? 'Correo Verificado' : 'Sin verificar';
+    }
+    const verifyEmailBox = document.getElementById('verify-email-box');
+    if (verifyEmailBox) {
+      verifyEmailBox.style.display = emailVerified ? 'none' : '';
     }
   }
 
@@ -3180,7 +3191,59 @@ function setupProfileForm() {
     }
   });
 
-  // 2. Verificación privada de teléfono
+  // 2. Verificación privada de correo electrónico y teléfono
+  document.getElementById('btn-request-email-code')?.addEventListener('click', async () => {
+    if (!state.currentUser) return;
+    const email = document.getElementById('prof-email')?.value?.trim() || '';
+    try {
+      const { ok, data } = await API.requestEmailVerification(state.currentUser.username, email);
+      if (!ok) {
+        showToast((data && data.error) || 'No se pudo generar el código de correo.', true);
+        return;
+      }
+      const hint = document.getElementById('email-demo-code-hint');
+      const row = document.getElementById('email-code-input-row');
+      if (hint && data && data.demoCode) {
+        hint.innerText = `Código demo: ${data.demoCode}`;
+        hint.style.display = 'inline';
+      } else if (hint) {
+        hint.style.display = 'none';
+      }
+      if (row) row.style.display = 'flex';
+      showToast(data?.message || 'Código enviado a tu correo electrónico.');
+    } catch (err) {
+      showToast('Error al solicitar verificación de correo.', true);
+    }
+  });
+
+  document.getElementById('btn-verify-email-code')?.addEventListener('click', async () => {
+    if (!state.currentUser) return;
+    const code = document.getElementById('prof-email-code')?.value?.trim() || '';
+    if (!code) {
+      showToast('Ingresa el código de 6 dígitos.', true);
+      return;
+    }
+    try {
+      const { ok, data } = await API.verifyEmailCode(state.currentUser.username, code);
+      if (!ok) {
+        showToast((data && data.error) || 'Código incorrecto.', true);
+        return;
+      }
+      if (data && data.user) syncProfileSession(data.user);
+      const hint = document.getElementById('email-demo-code-hint');
+      const row = document.getElementById('email-code-input-row');
+      const inp = document.getElementById('prof-email-code');
+      if (hint) hint.style.display = 'none';
+      if (row) row.style.display = 'none';
+      if (inp) inp.value = '';
+      renderProfileIdentityBadges(null);
+      showToast('Correo electrónico verificado correctamente.');
+    } catch (err) {
+      showToast('Error al confirmar el código de correo.', true);
+    }
+  });
+
+  // 2b. Verificación privada de teléfono
   document.getElementById('btn-request-phone-code')?.addEventListener('click', async () => {
     if (!state.currentUser) return;
     const telefono = document.getElementById('prof-phone')?.value?.trim() || '';

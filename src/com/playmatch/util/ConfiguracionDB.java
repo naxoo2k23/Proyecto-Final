@@ -31,6 +31,10 @@ public class ConfiguracionDB {
     private String twilioAccountSid;
     private String twilioAuthToken;
     private String twilioFromNumber;
+    private String brevoApiKey;
+    private String resendApiKey;
+    private String emailFrom;
+    private String emailFromName;
 
     private ConfiguracionDB() {}
 
@@ -62,6 +66,12 @@ public class ConfiguracionDB {
         cfg.twilioAccountSid = obtenerParam(dotEnv, "twilio.account.sid", "TWILIO_ACCOUNT_SID");
         cfg.twilioAuthToken = obtenerParam(dotEnv, "twilio.auth.token", "TWILIO_AUTH_TOKEN");
         cfg.twilioFromNumber = obtenerParam(dotEnv, "twilio.from.number", "TWILIO_FROM_NUMBER");
+        cfg.brevoApiKey = obtenerParam(dotEnv, "brevo.api.key", "BREVO_API_KEY");
+        cfg.resendApiKey = obtenerParam(dotEnv, "resend.api.key", "RESEND_API_KEY");
+        String eFrom = obtenerParam(dotEnv, "playmatch.email.from", "EMAIL_FROM");
+        cfg.emailFrom = (eFrom != null && !eFrom.isEmpty()) ? eFrom : "onboarding@resend.dev";
+        String eFromName = obtenerParam(dotEnv, "playmatch.email.from.name", "EMAIL_FROM_NAME");
+        cfg.emailFromName = (eFromName != null && !eFromName.isEmpty()) ? eFromName : "PlayMatch";
 
         // Si las pruebas explícitas piden -Dplaymatch.db.path=..., forzar ruta SQLite
         String sysSqlite = System.getProperty("playmatch.db.path");
@@ -202,6 +212,14 @@ public class ConfiguracionDB {
         return twilioAccountSid != null && !twilioAccountSid.trim().isEmpty()
                 && twilioAuthToken != null && !twilioAuthToken.trim().isEmpty()
                 && twilioFromNumber != null && !twilioFromNumber.trim().isEmpty();
+    }
+    public String getBrevoApiKey() { return brevoApiKey; }
+    public String getResendApiKey() { return resendApiKey; }
+    public String getEmailFrom() { return emailFrom != null ? emailFrom : "onboarding@resend.dev"; }
+    public String getEmailFromName() { return emailFromName != null ? emailFromName : "PlayMatch"; }
+    public boolean isEmailProviderConfigured() {
+        return (brevoApiKey != null && !brevoApiKey.trim().isEmpty())
+                || (resendApiKey != null && !resendApiKey.trim().isEmpty());
     }
 
     public String getSafePostgresTarget() {

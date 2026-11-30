@@ -135,6 +135,24 @@
           </button>
         </form>
 
+        <form id="verify-email-form" style="display:none;">
+          <p style="font-size:0.86rem;color:var(--text-muted);margin-bottom:1rem;line-height:1.5;">
+            Enviamos un código de 6 dígitos a <strong id="verify-email-target" style="color:#fff;"></strong>. Ingrésalo para verificar tu correo electrónico.
+          </p>
+          <div id="verify-demo-hint" style="display:none;margin-bottom:0.9rem;padding:0.55rem 0.8rem;border-radius:8px;background:rgba(225,29,72,0.12);border:1px solid rgba(225,29,72,0.35);font-size:0.8rem;color:#fda4af;"></div>
+          <div class="form-group">
+            <label class="form-label" for="reg-email-code">Código de Verificación</label>
+            <input type="text" id="reg-email-code" class="form-control" maxlength="6" placeholder="Ej: 123456" inputmode="numeric" autocomplete="one-time-code" style="text-align:center;font-size:1.25rem;letter-spacing:0.35em;font-weight:700;" required>
+          </div>
+          <button type="submit" class="btn btn-primary" id="btn-verify-reg-email" style="width:100%;padding:0.7rem;margin-bottom:0.65rem;">
+            Verificar Correo y Entrar
+          </button>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;font-size:0.8rem;">
+            <button type="button" id="btn-resend-reg-email" class="btn btn-secondary btn-sm">Reenviar código</button>
+            <a href="index.html" style="color:var(--text-muted);text-decoration:underline;">Verificar más tarde</a>
+          </div>
+        </form>
+
         <div class="auth-footer">
           ¿Ya tienes una cuenta creada?
           <a href="login.html">Iniciar Sesión</a>
@@ -201,6 +219,7 @@
               email: res.user.email,
               telefono: res.user.telefono || phone,
               phoneVerified: Boolean(res.user.phoneVerified),
+              emailVerified: Boolean(res.user.emailVerified),
               role: res.user.role || 'GAMER',
               avatar: res.user.avatarUrl || `/api/avatar?u=${encodeURIComponent(res.user.username)}`,
               reputation: (res.profile && res.profile.reputationScore) || 100,
@@ -211,12 +230,22 @@
             localStorage.setItem('playmatch_remember_user', res.user.username);
             localStorage.setItem('playmatch_remember', 'true');
 
-            alertBox.className = 'auth-alert success';
-            alertBox.innerText = `¡Cuenta creada correctamente, @${res.user.username}! Redirigiendo...`;
+            form.style.display = 'none';
+            const verifyForm = document.getElementById('verify-email-form');
+            const verifyTarget = document.getElementById('verify-email-target');
+            const demoHint = document.getElementById('verify-demo-hint');
+            if (verifyTarget) verifyTarget.innerText = res.user.email;
+            if (demoHint && res.emailDemoCode) {
+              demoHint.innerText = `Modo demo (sin proveedor SMTP/API configurado) · Código: ${res.emailDemoCode}`;
+              demoHint.style.display = 'block';
+            }
+            if (verifyForm) verifyForm.style.display = 'block';
 
-            setTimeout(() => {
-              window.location.href = 'index.html';
-            }, 550);
+            alertBox.className = 'auth-alert success';
+            alertBox.innerText = res.emailVerificationSent
+              ? `¡Cuenta creada, @${res.user.username}! Revisa tu correo e ingresa el código.`
+              : `¡Cuenta creada, @${res.user.username}! Ingresa el código de verificación.`;
+            document.getElementById('reg-email-code')?.focus();
           } else {
             alertBox.className = 'auth-alert error';
             alertBox.innerText = (res && res.error) ? res.error : 'Error al registrar la cuenta.';
@@ -228,6 +257,68 @@
           alertBox.innerText = 'Error al comunicarse con el servidor Java. Verifica que esté activo en el puerto 8080.';
           submitBtn.disabled = false;
           submitBtn.innerText = 'Registrar Cuenta';
+        }
+      });
+
+      const verifyForm = document.getElementById('verify-email-form');
+      const verifyBtn = document.getElementById('btn-verify-reg-email');
+      const resendBtn = document.getElementById('btn-resend-reg-email');
+
+      verifyForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const rawUser = localStorage.getItem('playmatch_user');
+        const sessionUser = rawUser ? JSON.parse(rawUser) : null;
+        const code = document.getElementById('reg-email-code')?.value?.trim() || '';
+        if (!sessionUser || !code) return;
+
+        verifyBtn.disabled = true;
+        verifyBtn.innerText = 'Verificando código...';
+        try {
+          const { ok, data } = await API.verifyEmailCode(sessionUser.username, code);
+          if (ok && data && data.user) {
+            sessionUser.emailVerified = true;
+            localStorage.setItem('playmatch_user', JSON.stringify(sessionUser));
+            alertBox.className = 'auth-alert success';
+            alertBox.innerText = '¡Correo verificado correctamente! Entrando a PlayMatch...';
+            setTimeout(() => { window.location.href = 'index.html'; }, 550);
+          } else {
+            alertBox.className = 'auth-alert error';
+            alertBox.innerText = (data && data.error) || 'Código incorrecto.';
+            verifyBtn.disabled = false;
+            verifyBtn.innerText = 'Verificar Correo y Entrar';
+          }
+        } catch (err) {
+          alertBox.className = 'auth-alert error';
+          alertBox.innerText = 'Error al verificar el código.';
+          verifyBtn.disabled = false;
+          verifyBtn.innerText = 'Verificar Correo y Entrar';
+        }
+      });
+
+      resendBtn?.addEventListener('click', async () => {
+        const rawUser = localStorage.getItem('playmatch_user');
+        const sessionUser = rawUser ? JSON.parse(rawUser) : null;
+        if (!sessionUser) return;
+        resendBtn.disabled = true;
+        try {
+          const { ok, data } = await API.requestEmailVerification(sessionUser.username, sessionUser.email);
+          if (ok) {
+            const demoHint = document.getElementById('verify-demo-hint');
+            if (demoHint && data && data.demoCode) {
+              demoHint.innerText = `Modo demo (sin proveedor SMTP/API configurado) · Código: ${data.demoCode}`;
+              demoHint.style.display = 'block';
+            }
+            alertBox.className = 'auth-alert success';
+            alertBox.innerText = data?.message || 'Nuevo código enviado a tu correo.';
+          } else {
+            alertBox.className = 'auth-alert error';
+            alertBox.innerText = (data && data.error) || 'No se pudo reenviar el código.';
+          }
+        } catch (err) {
+          alertBox.className = 'auth-alert error';
+          alertBox.innerText = 'Error al reenviar el código.';
+        } finally {
+          resendBtn.disabled = false;
         }
       });
     });

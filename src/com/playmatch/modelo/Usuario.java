@@ -11,6 +11,7 @@ public class Usuario {
     private String avatarUrl;
     private String telefono;
     private boolean telefonoVerificado;
+    private boolean emailVerificado;
     private String fechaCreacion;
 
     public Usuario() {
@@ -18,21 +19,26 @@ public class Usuario {
         this.rol = "GAMER";
         this.telefono = "";
         this.telefonoVerificado = false;
+        this.emailVerificado = false;
     }
 
     public Usuario(String id, String username, String email, String passwordHash, String rol, String avatarUrl) {
-        this(id, username, email, passwordHash, rol, avatarUrl, "", false, "");
+        this(id, username, email, passwordHash, rol, avatarUrl, "", false, false, "");
     }
 
     public Usuario(String id, String username, String email, String passwordHash, String rol, String avatarUrl, String telefono) {
-        this(id, username, email, passwordHash, rol, avatarUrl, telefono, false, "");
+        this(id, username, email, passwordHash, rol, avatarUrl, telefono, false, false, "");
     }
 
     public Usuario(String id, String username, String email, String passwordHash, String rol, String avatarUrl, String telefono, String fechaCreacion) {
-        this(id, username, email, passwordHash, rol, avatarUrl, telefono, false, fechaCreacion);
+        this(id, username, email, passwordHash, rol, avatarUrl, telefono, false, false, fechaCreacion);
     }
 
     public Usuario(String id, String username, String email, String passwordHash, String rol, String avatarUrl, String telefono, boolean telefonoVerificado, String fechaCreacion) {
+        this(id, username, email, passwordHash, rol, avatarUrl, telefono, telefonoVerificado, false, fechaCreacion);
+    }
+
+    public Usuario(String id, String username, String email, String passwordHash, String rol, String avatarUrl, String telefono, boolean telefonoVerificado, boolean emailVerificado, String fechaCreacion) {
         this.id = id != null ? id : UUID.randomUUID().toString();
         this.username = username;
         this.email = email;
@@ -41,6 +47,7 @@ public class Usuario {
         this.avatarUrl = avatarUrl != null ? avatarUrl : "/api/avatar?u=" + username;
         this.telefono = telefono != null ? telefono : "";
         this.telefonoVerificado = telefonoVerificado;
+        this.emailVerificado = emailVerificado;
         this.fechaCreacion = fechaCreacion != null ? fechaCreacion : "";
     }
 
@@ -67,6 +74,9 @@ public class Usuario {
 
     public boolean isTelefonoVerificado() { return telefonoVerificado; }
     public void setTelefonoVerificado(boolean telefonoVerificado) { this.telefonoVerificado = telefonoVerificado; }
+
+    public boolean isEmailVerificado() { return emailVerificado; }
+    public void setEmailVerificado(boolean emailVerificado) { this.emailVerificado = emailVerificado; }
 
     public String getFechaCreacion() { return fechaCreacion; }
     public void setFechaCreacion(String fechaCreacion) { this.fechaCreacion = fechaCreacion; }
