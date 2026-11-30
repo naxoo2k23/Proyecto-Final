@@ -594,69 +594,36 @@
             </div>
           </div>
 
+          <!-- SUB-NAVEGACIÓN MODULAR DEL PERFIL -->
+          <div class="profile-subtabs" id="profile-subtabs" role="tablist">
+            <button type="button" class="profile-subtab-btn active" data-ptab="overview">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+              Perfil y Gustos
+            </button>
+            <button type="button" class="profile-subtab-btn" data-ptab="media">
+              <svg class="icon" viewBox="0 0 24 24"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
+              Clips y Rendimiento
+            </button>
+            <button type="button" class="profile-subtab-btn profile-owner-only" data-ptab="account">
+              <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+              Cuenta y Seguridad
+            </button>
+            <button type="button" class="profile-subtab-btn profile-owner-only" data-ptab="privacy">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+              Privacidad y Conectores
+            </button>
+          </div>
+
           <form id="profile-form">
-            <div class="profile-two-col" id="profile-top-two-col">
-              <!-- TARJETA CUENTA PRIVADA (TABLA USERS) -->
-              <div class="profile-panel" id="profile-account-card">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.25rem;">
-                  <h3 style="font-family:var(--font-display);font-size:1rem;">Cuenta Privada y Verificación</h3>
-                  <span class="privacy-pill">Privado</span>
-                </div>
-                <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:1.15rem;">
-                  Tu correo y teléfono son privados. El teléfono se usa únicamente para verificar tu cuenta y nunca es visible para otros usuarios.
-                </p>
-
-                <div class="form-group">
-                  <label class="form-label">Usuario / Gamertag</label>
-                  <input type="text" id="prof-username-readonly" class="form-control" readonly style="opacity:0.75;cursor:not-allowed;">
-                </div>
-
-                <div class="form-group">
-                  <div style="display:flex;justify-content:space-between;align-items:center;">
-                    <label class="form-label" for="prof-email" style="margin-bottom:0.35rem;">Correo Electrónico Privado</label>
-                    <span id="prof-email-status-pill" class="status-pill pending" style="font-size:0.65rem;">Sin verificar</span>
-                  </div>
-                  <input type="email" id="prof-email" class="form-control" placeholder="correo@playmatch.cl" required>
-                  <div class="verify-phone-box" id="verify-email-box">
-                    <div class="verify-phone-actions">
-                      <button type="button" id="btn-request-email-code" class="btn btn-secondary btn-sm">Verificar Correo</button>
-                      <span id="email-demo-code-hint" class="phone-code-hint" style="display:none;"></span>
-                    </div>
-                    <div id="email-code-input-row" class="verify-phone-confirm" style="display:none;">
-                      <input type="text" id="prof-email-code" class="form-control" maxlength="6" placeholder="Código de 6 dígitos">
-                      <button type="button" id="btn-verify-email-code" class="btn btn-primary btn-sm">Confirmar</button>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="form-group">
-                  <div style="display:flex;justify-content:space-between;align-items:center;">
-                    <label class="form-label" for="prof-phone" style="margin-bottom:0.35rem;">Teléfono Privado (Solo Verificación)</label>
-                    <span id="prof-phone-status-pill" class="status-pill pending" style="font-size:0.65rem;">Sin verificar</span>
-                  </div>
-                  <input type="tel" id="prof-phone" class="form-control" placeholder="+56 9 1234 5678">
-                  <div class="verify-phone-box">
-                    <div class="verify-phone-actions">
-                      <button type="button" id="btn-request-phone-code" class="btn btn-secondary btn-sm">Enviar Código de Verificación</button>
-                      <span id="phone-demo-code-hint" class="phone-code-hint" style="display:none;"></span>
-                    </div>
-                    <div id="phone-code-input-row" class="verify-phone-confirm" style="display:none;">
-                      <input type="text" id="prof-phone-code" class="form-control" maxlength="6" placeholder="Código de 6 dígitos">
-                      <button type="button" id="btn-verify-phone-code" class="btn btn-primary btn-sm">Verificar Cuenta</button>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="form-group" style="margin-bottom:0;">
-                  <label class="form-label">Rol en Plataforma</label>
-                  <input type="text" id="prof-account-role" class="form-control" readonly style="opacity:0.75;cursor:not-allowed;">
-                </div>
-              </div>
-
+            <!-- PESTAÑA 1: PERFIL COMPETITIVO + GUSTOS + PERSONALIZACIÓN -->
+            <div class="profile-tab-pane active" id="ptab-overview">
               <!-- TARJETA PERFIL GAMER -->
               <div class="profile-panel" id="profile-competitive-card">
-                <h3 style="font-family:var(--font-display);font-size:1rem;margin-bottom:0.25rem;">Perfil Competitivo</h3>
-                <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:1.15rem;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.3rem;">
+                  <h3 style="font-family:var(--font-display);font-size:1.05rem;margin:0;">Perfil Competitivo</h3>
+                  <span class="privacy-pill">Público</span>
+                </div>
+                <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:1.25rem;">
                   Visible al buscar compañeros para formar escuadras compatibles.
                 </p>
 
@@ -676,7 +643,7 @@
                   </div>
                 </div>
 
-                <div class="form-grid-3">
+                <div class="form-grid-3" style="margin-top:0.9rem;">
                   <div>
                     <label class="form-label" for="prof-game">Juego Principal</label>
                     <select id="prof-game" class="form-select"></select>
@@ -691,7 +658,7 @@
                   </div>
                 </div>
 
-                <div class="form-grid-2" style="margin-top:0.85rem;">
+                <div class="form-grid-2" style="margin-top:0.9rem;">
                   <div>
                     <label class="form-label" for="prof-riot">Riot / In-Game ID</label>
                     <input type="text" id="prof-riot" class="form-control" placeholder="Jesus#CHI">
@@ -705,230 +672,301 @@
                     </select>
                   </div>
                 </div>
+              </div>
 
-                <div id="prof-submit-row" style="margin-top:1.35rem;display:flex;justify-content:flex-end;">
+              <!-- GUSTOS Y JUEGOS FAVORITOS -->
+              <div id="profile-tastes-panel" class="tastes-panel" style="margin-top:1.35rem;">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:1rem;">
+                  <div>
+                    <h3 id="profile-tastes-heading" style="font-family:var(--font-display);font-size:1.05rem;color:#fff;margin:0;">
+                      Mis Gustos y Juegos Favoritos
+                    </h3>
+                    <p style="font-size:0.78rem;color:var(--text-secondary);margin:0.2rem 0 0;">
+                      Selecciona los juegos, géneros y preferencias que más disfrutas; esto junto con tu valoración (★) mejora tus recomendaciones de compañeros.
+                    </p>
+                  </div>
+                </div>
+
+                <div class="tastes-group">
+                  <span class="form-label">Otros Juegos que Disfruto</span>
+                  <div id="prof-fav-games-chips" class="tastes-chips-wrap"></div>
+                </div>
+
+                <div class="tastes-group">
+                  <span class="form-label">Géneros Favoritos</span>
+                  <div id="prof-fav-genres-chips" class="tastes-chips-wrap">
+                    <button type="button" class="taste-chip" data-value="Tactical FPS">Tactical FPS</button>
+                    <button type="button" class="taste-chip" data-value="Hero Shooter">Hero Shooter</button>
+                    <button type="button" class="taste-chip" data-value="Battle Royale">Battle Royale</button>
+                    <button type="button" class="taste-chip" data-value="MOBA">MOBA</button>
+                    <button type="button" class="taste-chip" data-value="Deportes / Arcade">Deportes / Arcade</button>
+                    <button type="button" class="taste-chip" data-value="Sandbox / Multijuego">Sandbox / Multijuego</button>
+                    <button type="button" class="taste-chip" data-value="Supervivencia / PvP">Supervivencia / PvP</button>
+                  </div>
+                </div>
+
+                <div class="tastes-group">
+                  <span class="form-label">Preferencias de Escuadra y Ambiente</span>
+                  <div id="prof-play-prefs-chips" class="tastes-chips-wrap">
+                    <button type="button" class="taste-chip" data-value="Dúo">Dúo</button>
+                    <button type="button" class="taste-chip" data-value="Escuadra">Escuadra</button>
+                    <button type="button" class="taste-chip" data-value="Con Micrófono">Con Micrófono</button>
+                    <button type="button" class="taste-chip" data-value="Sin Toxicidad">Sin Toxicidad</button>
+                    <button type="button" class="taste-chip" data-value="Partidas Chill">Partidas Chill</button>
+                    <button type="button" class="taste-chip" data-value="Rankeds Tryhard">Rankeds Tryhard</button>
+                  </div>
+                </div>
+
+                <!-- PERSONALIZACIÓN DE MARCO COMPETITIVO -->
+                <div class="tastes-group" style="margin-top:1.2rem;padding-top:1.1rem;border-top:1px solid var(--border-color);margin-bottom:0;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.55rem;">
+                    <span class="form-label" style="margin:0;">Marco Personalizado de Tarjeta y Avatar</span>
+                    <span id="prof-card-frame-active-label" style="font-size:0.75rem;color:var(--color-cyan);font-weight:600;">Marco activo: Titanio Base</span>
+                  </div>
+                  <input type="hidden" id="prof-card-frame-value" value="NONE">
+                  <div id="prof-card-frame-picker" class="frame-picker-grid">
+                    <button type="button" class="frame-swatch card-frame-none active" data-frame="NONE">
+                      <span class="frame-swatch-preview"></span>
+                      <span class="frame-swatch-name">Titanio</span>
+                    </button>
+                    <button type="button" class="frame-swatch card-frame-gold" data-frame="GOLD">
+                      <span class="frame-swatch-preview"></span>
+                      <span class="frame-swatch-name">Oro Imperial</span>
+                    </button>
+                    <button type="button" class="frame-swatch card-frame-emerald" data-frame="EMERALD">
+                      <span class="frame-swatch-preview"></span>
+                      <span class="frame-swatch-name">Esmeralda</span>
+                    </button>
+                    <button type="button" class="frame-swatch card-frame-ruby" data-frame="RUBY">
+                      <span class="frame-swatch-preview"></span>
+                      <span class="frame-swatch-name">Rubí Carmesí</span>
+                    </button>
+                    <button type="button" class="frame-swatch card-frame-diamond" data-frame="DIAMOND">
+                      <span class="frame-swatch-preview"></span>
+                      <span class="frame-swatch-name">Diamante</span>
+                    </button>
+                    <button type="button" class="frame-swatch card-frame-challenger" data-frame="CHALLENGER">
+                      <span class="frame-swatch-preview"></span>
+                      <span class="frame-swatch-name">Retador</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- LOGROS Y TÍTULOS DESBLOQUEABLES -->
+                <div class="tastes-group" style="margin-top:1.2rem;margin-bottom:0;padding-top:1.1rem;border-top:1px solid var(--border-color);">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.6rem;">
+                    <span class="form-label" style="margin:0;">Logros y Títulos Equipables</span>
+                    <span id="prof-equipped-title-label" style="font-size:0.75rem;color:var(--color-primary-light);font-weight:600;">Título activo: Ninguno</span>
+                  </div>
+                  <input type="hidden" id="prof-equipped-title-value" value="">
+                  <div id="prof-title-picker" class="achievements-grid"></div>
+                </div>
+
+                <div id="prof-submit-row" style="margin-top:1.4rem;display:flex;justify-content:flex-end;">
                   <button type="submit" class="btn btn-primary">Guardar Cambios y Gustos</button>
                 </div>
               </div>
             </div>
 
-            <!-- GUSTOS Y JUEGOS FAVORITOS -->
-            <div id="profile-tastes-panel" class="tastes-panel">
-              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.85rem;">
-                <div>
-                  <h3 id="profile-tastes-heading" style="font-family:var(--font-display);font-size:1.02rem;color:#fff;margin:0;">
-                    Mis Gustos y Juegos Favoritos
-                  </h3>
-                  <p style="font-size:0.76rem;color:var(--text-secondary);margin:0.15rem 0 0;">
-                    Selecciona los juegos, géneros y preferencias que más disfrutas; esto junto con tu valoración (★) mejora tus recomendaciones de compañeros.
+            <!-- PESTAÑA 3: CUENTA PRIVADA, VERIFICACIÓN Y DISCORD -->
+            <div class="profile-tab-pane profile-owner-only" id="ptab-account" style="display:none;">
+              <div class="profile-two-col" id="profile-top-two-col">
+                <!-- TARJETA CUENTA PRIVADA (TABLA USERS) -->
+                <div class="profile-panel" id="profile-account-card">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.3rem;">
+                    <h3 style="font-family:var(--font-display);font-size:1.05rem;margin:0;">Cuenta Privada y Verificación</h3>
+                    <span class="privacy-pill">Privado</span>
+                  </div>
+                  <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:1.2rem;">
+                    Tu correo y teléfono son privados. Nunca son visibles para otros usuarios.
                   </p>
-                </div>
-              </div>
 
-              <div class="tastes-group">
-                <span class="form-label">Otros Juegos que Disfruto</span>
-                <div id="prof-fav-games-chips" class="tastes-chips-wrap"></div>
-              </div>
+                  <div class="form-group">
+                    <label class="form-label">Usuario / Gamertag</label>
+                    <input type="text" id="prof-username-readonly" class="form-control" readonly style="opacity:0.75;cursor:not-allowed;">
+                  </div>
 
-              <div class="tastes-group">
-                <span class="form-label">Géneros Favoritos</span>
-                <div id="prof-fav-genres-chips" class="tastes-chips-wrap">
-                  <button type="button" class="taste-chip" data-value="Tactical FPS">Tactical FPS</button>
-                  <button type="button" class="taste-chip" data-value="Hero Shooter">Hero Shooter</button>
-                  <button type="button" class="taste-chip" data-value="Battle Royale">Battle Royale</button>
-                  <button type="button" class="taste-chip" data-value="MOBA">MOBA</button>
-                  <button type="button" class="taste-chip" data-value="Deportes / Arcade">Deportes / Arcade</button>
-                  <button type="button" class="taste-chip" data-value="Sandbox / Multijuego">Sandbox / Multijuego</button>
-                  <button type="button" class="taste-chip" data-value="Supervivencia / PvP">Supervivencia / PvP</button>
-                </div>
-              </div>
+                  <div class="form-group">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                      <label class="form-label" for="prof-email" style="margin-bottom:0.35rem;">Correo Electrónico Privado</label>
+                      <span id="prof-email-status-pill" class="status-pill pending" style="font-size:0.65rem;">Sin verificar</span>
+                    </div>
+                    <input type="email" id="prof-email" class="form-control" placeholder="correo@enfaplay.cl" required>
+                    <div class="verify-phone-box" id="verify-email-box">
+                      <div class="verify-phone-actions">
+                        <button type="button" id="btn-request-email-code" class="btn btn-secondary btn-sm">Verificar Correo</button>
+                        <span id="email-demo-code-hint" class="phone-code-hint" style="display:none;"></span>
+                      </div>
+                      <div id="email-code-input-row" class="verify-phone-confirm" style="display:none;">
+                        <input type="text" id="prof-email-code" class="form-control" maxlength="6" placeholder="Código de 6 dígitos">
+                        <button type="button" id="btn-verify-email-code" class="btn btn-primary btn-sm">Confirmar</button>
+                      </div>
+                    </div>
+                  </div>
 
-              <div class="tastes-group">
-                <span class="form-label">Preferencias de Escuadra y Ambiente</span>
-                <div id="prof-play-prefs-chips" class="tastes-chips-wrap">
-                  <button type="button" class="taste-chip" data-value="Dúo">Dúo</button>
-                  <button type="button" class="taste-chip" data-value="Escuadra">Escuadra</button>
-                  <button type="button" class="taste-chip" data-value="Con Micrófono">Con Micrófono</button>
-                  <button type="button" class="taste-chip" data-value="Sin Toxicidad">Sin Toxicidad</button>
-                  <button type="button" class="taste-chip" data-value="Partidas Chill">Partidas Chill</button>
-                  <button type="button" class="taste-chip" data-value="Rankeds Tryhard">Rankeds Tryhard</button>
-                </div>
-              </div>
+                  <div class="form-group">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                      <label class="form-label" for="prof-phone" style="margin-bottom:0.35rem;">Teléfono Privado (Solo Verificación)</label>
+                      <span id="prof-phone-status-pill" class="status-pill pending" style="font-size:0.65rem;">Sin verificar</span>
+                    </div>
+                    <input type="tel" id="prof-phone" class="form-control" placeholder="+56 9 1234 5678">
+                    <div class="verify-phone-box">
+                      <div class="verify-phone-actions">
+                        <button type="button" id="btn-request-phone-code" class="btn btn-secondary btn-sm">Enviar Código de Verificación</button>
+                        <span id="phone-demo-code-hint" class="phone-code-hint" style="display:none;"></span>
+                      </div>
+                      <div id="phone-code-input-row" class="verify-phone-confirm" style="display:none;">
+                        <input type="text" id="prof-phone-code" class="form-control" maxlength="6" placeholder="Código de 6 dígitos">
+                        <button type="button" id="btn-verify-phone-code" class="btn btn-primary btn-sm">Verificar Cuenta</button>
+                      </div>
+                    </div>
+                  </div>
 
-              <!-- PERSONALIZACIÓN DE MARCO COMPETITIVO ESTILO LOL -->
-              <div class="tastes-group" style="margin-bottom:0;">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.45rem;">
-                  <span class="form-label" style="margin:0;">Marco Personalizado de Tarjeta y Avatar (Estilo Clasificatoria)</span>
-                  <span id="prof-card-frame-active-label" style="font-size:0.74rem;color:var(--color-cyan);font-weight:600;">Marco activo: Titanio Base</span>
-                </div>
-                <input type="hidden" id="prof-card-frame-value" value="NONE">
-                <div id="prof-card-frame-picker" class="frame-picker-grid">
-                  <button type="button" class="frame-swatch card-frame-none active" data-frame="NONE">
-                    <span class="frame-swatch-preview"></span>
-                    <span class="frame-swatch-name">Titanio</span>
-                  </button>
-                  <button type="button" class="frame-swatch card-frame-gold" data-frame="GOLD">
-                    <span class="frame-swatch-preview"></span>
-                    <span class="frame-swatch-name">Oro Imperial</span>
-                  </button>
-                  <button type="button" class="frame-swatch card-frame-emerald" data-frame="EMERALD">
-                    <span class="frame-swatch-preview"></span>
-                    <span class="frame-swatch-name">Esmeralda</span>
-                  </button>
-                  <button type="button" class="frame-swatch card-frame-ruby" data-frame="RUBY">
-                    <span class="frame-swatch-preview"></span>
-                    <span class="frame-swatch-name">Rubí Carmesí</span>
-                  </button>
-                  <button type="button" class="frame-swatch card-frame-diamond" data-frame="DIAMOND">
-                    <span class="frame-swatch-preview"></span>
-                    <span class="frame-swatch-name">Diamante</span>
-                  </button>
-                  <button type="button" class="frame-swatch card-frame-challenger" data-frame="CHALLENGER">
-                    <span class="frame-swatch-preview"></span>
-                    <span class="frame-swatch-name">Retador</span>
-                  </button>
-                </div>
-              </div>
+                  <div class="form-group" style="margin-bottom:1.15rem;">
+                    <label class="form-label">Rol en Plataforma</label>
+                    <input type="text" id="prof-account-role" class="form-control" readonly style="opacity:0.75;cursor:not-allowed;">
+                  </div>
 
-              <!-- LOGROS Y TÍTULOS DESBLOQUEABLES (PUNTO 2) -->
-              <div class="tastes-group" style="margin-top:1.1rem;margin-bottom:0;padding-top:1rem;border-top:1px solid var(--border-color);">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.55rem;">
-                  <span class="form-label" style="margin:0;">Logros y Títulos Equipables</span>
-                  <span id="prof-equipped-title-label" style="font-size:0.74rem;color:var(--color-primary-light);font-weight:600;">Título activo: Ninguno</span>
+                  <div style="display:flex;justify-content:flex-end;">
+                    <button type="submit" class="btn btn-primary btn-sm">Actualizar Datos de Cuenta</button>
+                  </div>
                 </div>
-                <input type="hidden" id="prof-equipped-title-value" value="">
-                <div id="prof-title-picker" class="achievements-grid"></div>
+
+                <!-- APARTADO DEDICADO: CONECTAR CUENTA DE DISCORD -->
+                <div id="discord-connect-panel" class="discord-connect-panel" style="margin-top:0;">
+                  <div class="discord-panel-header">
+                    <div style="display:flex;align-items:center;gap:0.85rem;">
+                      <div class="discord-logo-badge" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+                      </div>
+                      <div>
+                        <h3 style="font-family:var(--font-display);font-size:1.05rem;margin:0;">Conectar Discord</h3>
+                        <p style="font-size:0.78rem;color:var(--text-secondary);margin:0.15rem 0 0;">
+                          Vincula tu Discord para coordinar partidas por voz con tu escuadra.
+                        </p>
+                      </div>
+                    </div>
+                    <span id="discord-status-badge" class="status-pill offline">Sin conectar</span>
+                  </div>
+
+                  <div class="discord-form-grid" style="grid-template-columns:1fr;margin-top:1rem;">
+                    <div>
+                      <label class="form-label" for="discord-username-input">Usuario de Discord</label>
+                      <input type="text" id="discord-username-input" class="form-control" placeholder="Ej: jesus.villasanti o usuario#0001">
+                    </div>
+                    <div>
+                      <label class="form-label" for="discord-id-input">Discord User ID (Opcional)</label>
+                      <input type="text" id="discord-id-input" class="form-control" placeholder="Ej: 294817263544123456">
+                    </div>
+                    <div class="discord-btn-group">
+                      <button type="button" id="btn-connect-discord" class="btn btn-discord">Conectar Discord</button>
+                      <button type="button" id="btn-discord-oauth" class="btn btn-secondary btn-sm">Conectar con Discord OAuth2</button>
+                      <button type="button" id="btn-disconnect-discord" class="btn btn-secondary btn-sm" style="display:none;">Desconectar</button>
+                      <a id="discord-profile-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="display:none;">Abrir Perfil</a>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </form>
 
-          <!-- PUNTO 6: RENDIMIENTO COMPETITIVO + CLIPS / HIGHLIGHTS -->
-          <div class="profile-two-col" style="margin-top:1.15rem;">
-            <div id="profile-analytics-panel" class="profile-panel">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
-                <h3 style="font-family:var(--font-display);font-size:1rem;">Rendimiento Competitivo</h3>
-                <span id="analytics-winrate-pill" class="status-pill verified">0% Win Rate</span>
+          <!-- PESTAÑA 2: RENDIMIENTO, CLIPS Y RESEÑAS -->
+          <div class="profile-tab-pane" id="ptab-media" style="display:none;">
+            <div class="profile-two-col">
+              <div id="profile-analytics-panel" class="profile-panel">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.65rem;">
+                  <h3 style="font-family:var(--font-display);font-size:1.05rem;margin:0;">Rendimiento Competitivo</h3>
+                  <span id="analytics-winrate-pill" class="status-pill verified">0% Win Rate</span>
+                </div>
+                <div class="analytics-kpi-grid">
+                  <div class="analytics-kpi-card">
+                    <strong id="stat-kpi-tourneys">0</strong>
+                    <span>Torneos</span>
+                  </div>
+                  <div class="analytics-kpi-card">
+                    <strong id="stat-kpi-wins">0</strong>
+                    <span>Victorias</span>
+                  </div>
+                  <div class="analytics-kpi-card">
+                    <strong id="stat-kpi-friends">0</strong>
+                    <span>Amigos</span>
+                  </div>
+                  <div class="analytics-kpi-card">
+                    <strong id="stat-kpi-clips">0</strong>
+                    <span>Highlights</span>
+                  </div>
+                </div>
+                <div style="margin-top:1rem;">
+                  <div style="font-size:0.74rem;color:var(--text-muted);font-weight:600;margin-bottom:0.5rem;">Distribución de Reseñas</div>
+                  <div id="prof-star-breakdown" class="star-breakdown-list"></div>
+                </div>
+                <div style="margin-top:1rem;">
+                  <div style="font-size:0.74rem;color:var(--text-muted);font-weight:600;margin-bottom:0.5rem;">Compañeros Recientes</div>
+                  <div id="prof-recent-teammates" class="recent-mates-strip"></div>
+                </div>
               </div>
-              <div class="analytics-kpi-grid">
-                <div class="analytics-kpi-card">
-                  <strong id="stat-kpi-tourneys">0</strong>
-                  <span>Torneos</span>
+
+              <div id="profile-clips-panel" class="profile-panel">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.45rem;">
+                  <h3 style="font-family:var(--font-display);font-size:1.05rem;margin:0;">Mis Clips y Highlights</h3>
+                  <span class="privacy-pill">Dossier Público</span>
                 </div>
-                <div class="analytics-kpi-card">
-                  <strong id="stat-kpi-wins">0</strong>
-                  <span>Victorias</span>
+                <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:0.9rem;">
+                  Sube un video directo desde tu PC o celular (MP4 / WebM, máx. 50 MB) o pega un enlace externo para destacar en tu perfil público.
+                </p>
+                <div id="profile-clip-add-wrap" class="clip-add-form">
+                  <input type="text" id="clip-title-input" class="form-control" placeholder="Ej: Clutch 1v3 Ascent · Omen">
+                  <div class="clip-add-row" style="flex-wrap:wrap;gap:0.45rem;">
+                    <input type="file" id="clip-file-input" accept="video/mp4,video/webm,video/quicktime" style="display:none;">
+                    <button type="button" id="btn-pick-clip-file" class="btn btn-secondary btn-sm" style="flex-shrink:0;">Subir Video Local</button>
+                    <input type="url" id="clip-url-input" class="form-control" placeholder="O pega enlace (YouTube, Twitch, Medal)..." style="flex:1;min-width:160px;">
+                    <select id="clip-game-select" class="form-select" style="width:130px;flex-shrink:0;"></select>
+                    <button type="button" id="btn-add-clip" class="btn btn-primary btn-sm" style="flex-shrink:0;">+ Agregar</button>
+                  </div>
+                  <div id="clip-file-status" style="display:none;font-size:0.74rem;color:var(--color-cyan);margin-top:0.35rem;"></div>
                 </div>
-                <div class="analytics-kpi-card">
-                  <strong id="stat-kpi-friends">0</strong>
-                  <span>Amigos</span>
-                </div>
-                <div class="analytics-kpi-card">
-                  <strong id="stat-kpi-clips">0</strong>
-                  <span>Highlights</span>
-                </div>
-              </div>
-              <div style="margin-top:0.85rem;">
-                <div style="font-size:0.73rem;color:var(--text-muted);font-weight:600;margin-bottom:0.45rem;">Distribución de Reseñas</div>
-                <div id="prof-star-breakdown" class="star-breakdown-list"></div>
-              </div>
-              <div style="margin-top:0.85rem;">
-                <div style="font-size:0.73rem;color:var(--text-muted);font-weight:600;margin-bottom:0.45rem;">Compañeros Recientes</div>
-                <div id="prof-recent-teammates" class="recent-mates-strip"></div>
+                <div id="prof-clips-list" class="prof-clips-list"></div>
               </div>
             </div>
 
-            <div id="profile-clips-panel" class="profile-panel">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.45rem;">
-                <h3 style="font-family:var(--font-display);font-size:1rem;">Mis Clips y Highlights</h3>
-                <span class="privacy-pill">Dossier Público</span>
+            <div id="profile-reviews-panel" class="profile-panel" style="margin-top:1.35rem;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.65rem;flex-wrap:wrap;gap:0.5rem;">
+                <h3 style="font-family:var(--font-display);font-size:1.05rem;margin:0;">Trofeos y Reseñas de Compañeros</h3>
+                <div id="prof-trophies-strip" class="dossier-trophies-row" style="margin-bottom:0;"></div>
               </div>
-              <p style="font-size:0.76rem;color:var(--text-muted);margin-bottom:0.75rem;">
-                Sube un video directo desde tu PC o celular (MP4 / WebM, máx. 50 MB) o pega un enlace externo para destacar en tu perfil público.
-              </p>
-              <div id="profile-clip-add-wrap" class="clip-add-form">
-                <input type="text" id="clip-title-input" class="form-control" placeholder="Ej: Clutch 1v3 Ascent · Omen">
-                <div class="clip-add-row" style="flex-wrap:wrap;gap:0.45rem;">
-                  <input type="file" id="clip-file-input" accept="video/mp4,video/webm,video/quicktime" style="display:none;">
-                  <button type="button" id="btn-pick-clip-file" class="btn btn-secondary btn-sm" style="flex-shrink:0;">Subir Video Local</button>
-                  <input type="url" id="clip-url-input" class="form-control" placeholder="O pega enlace (YouTube, Twitch, Medal)..." style="flex:1;min-width:160px;">
-                  <select id="clip-game-select" class="form-select" style="width:130px;flex-shrink:0;"></select>
-                  <button type="button" id="btn-add-clip" class="btn btn-primary btn-sm" style="flex-shrink:0;">+ Agregar</button>
-                </div>
-                <div id="clip-file-status" style="display:none;font-size:0.74rem;color:var(--color-cyan);margin-top:0.35rem;"></div>
-              </div>
-              <div id="prof-clips-list" class="prof-clips-list"></div>
-            </div>
-          </div>
-
-          <!-- APARTADO DEDICADO: CONECTAR CUENTA DE DISCORD -->
-          <div id="discord-connect-panel" class="discord-connect-panel">
-            <div class="discord-panel-header">
-              <div style="display:flex;align-items:center;gap:0.85rem;">
-                <div class="discord-logo-badge" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
-                </div>
-                <div>
-                  <h3 style="font-family:var(--font-display);font-size:1.05rem;">Conectar Cuenta de Discord</h3>
-                  <p style="font-size:0.78rem;color:var(--text-secondary);margin:0;">
-                    Vincula tu usuario de Discord para que tu dúo o escuadra te agregue directamente al chat de voz sin exponer datos privados.
-                  </p>
-                </div>
-              </div>
-              <span id="discord-status-badge" class="status-pill offline">Sin conectar</span>
-            </div>
-
-            <div class="discord-form-grid">
-              <div>
-                <label class="form-label" for="discord-username-input">Usuario de Discord</label>
-                <input type="text" id="discord-username-input" class="form-control" placeholder="Ej: jesus.villasanti o usuario#0001">
-              </div>
-              <div>
-                <label class="form-label" for="discord-id-input">Discord User ID (Opcional)</label>
-                <input type="text" id="discord-id-input" class="form-control" placeholder="Ej: 294817263544123456">
-              </div>
-              <div class="discord-btn-group">
-                <button type="button" id="btn-connect-discord" class="btn btn-discord">Conectar Discord</button>
-                <button type="button" id="btn-discord-oauth" class="btn btn-secondary btn-sm">Conectar con Discord OAuth2</button>
-                <button type="button" id="btn-disconnect-discord" class="btn btn-secondary btn-sm" style="display:none;">Desconectar</button>
-                <a id="discord-profile-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="display:none;">Abrir Perfil</a>
-              </div>
+              <div id="prof-reviews-list" class="dossier-reviews-list"></div>
             </div>
           </div>
 
-          <div id="profile-reviews-panel" class="profile-panel" style="margin-top:1.15rem;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.55rem;flex-wrap:wrap;gap:0.5rem;">
-              <h3 style="font-family:var(--font-display);font-size:1rem;">Trofeos y Reseñas de Compañeros</h3>
-              <div id="prof-trophies-strip" class="dossier-trophies-row" style="margin-bottom:0;"></div>
-            </div>
-            <div id="prof-reviews-list" class="dossier-reviews-list"></div>
-          </div>
-
-          <div id="profile-mod-integ-row" class="profile-two-col" style="margin-top:1.15rem;">
-            <!-- USUARIOS BLOQUEADOS -->
-            <div id="blocked-users-panel" class="profile-panel">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;">
-                <h3 style="font-family:var(--font-display);font-size:1rem;">Jugadores Bloqueados</h3>
-                <span class="privacy-pill">Moderación</span>
+          <!-- PESTAÑA 4: PRIVACIDAD, BLOQUEOS Y CONECTORES -->
+          <div class="profile-tab-pane profile-owner-only" id="ptab-privacy" style="display:none;">
+            <div id="profile-mod-integ-row" class="profile-two-col">
+              <!-- USUARIOS BLOQUEADOS -->
+              <div id="blocked-users-panel" class="profile-panel">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.45rem;">
+                  <h3 style="font-family:var(--font-display);font-size:1.05rem;margin:0;">Jugadores Bloqueados</h3>
+                  <span class="privacy-pill">Moderación</span>
+                </div>
+                <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:0.9rem;">
+                  Los jugadores bloqueados no pueden enviarte DMs, invitaciones ni aparecer en tus recomendaciones.
+                </p>
+                <div id="blocked-users-list" class="blocked-users-list"></div>
               </div>
-              <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:0.85rem;">
-                Los jugadores bloqueados no pueden enviarte DMs, invitaciones ni aparecer en tus recomendaciones.
-              </p>
-              <div id="blocked-users-list" class="blocked-users-list"></div>
-            </div>
 
-            <!-- ESTADO DE INTEGRACIONES EN VIVO -->
-            <div id="profile-integrations-panel" class="profile-panel">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;">
-                <h3 style="font-family:var(--font-display);font-size:1rem;">Estado de Conectores y Motor</h3>
-                <span class="status-pill verified" id="integrations-engine-pill">SQL</span>
-              </div>
-              <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:0.85rem;">
-                Estado real de las integraciones activas en tu entorno actual (<code>.env</code>).
-              </p>
-              <div id="integrations-status-grid" class="integrations-status-grid"></div>
-              <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.85rem;">
-                <button type="button" id="btn-enable-browser-push" class="btn btn-secondary btn-sm">Activar Notificaciones Push</button>
-                <button type="button" id="btn-profile-install-pwa" class="btn btn-primary btn-sm" style="display:none;">Instalar App (PWA)</button>
+              <!-- ESTADO DE INTEGRACIONES EN VIVO -->
+              <div id="profile-integrations-panel" class="profile-panel">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.45rem;">
+                  <h3 style="font-family:var(--font-display);font-size:1.05rem;margin:0;">Notificaciones y Conectores</h3>
+                  <span class="status-pill verified" id="integrations-engine-pill">SQL</span>
+                </div>
+                <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:0.9rem;">
+                  Estado de las integraciones y alertas push del navegador.
+                </p>
+                <div id="integrations-status-grid" class="integrations-status-grid"></div>
+                <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:1rem;">
+                  <button type="button" id="btn-enable-browser-push" class="btn btn-secondary btn-sm">Activar Notificaciones Push</button>
+                  <button type="button" id="btn-profile-install-pwa" class="btn btn-primary btn-sm" style="display:none;">Instalar App (PWA)</button>
+                </div>
               </div>
             </div>
           </div>

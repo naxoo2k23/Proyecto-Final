@@ -4584,6 +4584,94 @@ body {
   opacity: 1;
 }
 
+/* =========================================================================
+   SUB-NAVEGACIÓN MODULAR Y ESPACIADO ELEGANTE DE MI PERFIL
+   ========================================================================= */
+.profile-subtabs {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  padding: 0.45rem;
+  margin: 1.25rem 0 1.4rem;
+  background: rgba(16, 12, 22, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  backdrop-filter: blur(12px);
+}
+
+.profile-subtab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.48rem;
+  padding: 0.62rem 1.05rem;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.profile-subtab-btn .icon {
+  width: 16px;
+  height: 16px;
+  opacity: 0.78;
+}
+
+.profile-subtab-btn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.profile-subtab-btn.active {
+  color: #fff;
+  background: linear-gradient(135deg, rgba(225, 29, 72, 0.28), rgba(159, 18, 57, 0.22));
+  border-color: rgba(225, 29, 72, 0.48);
+  box-shadow: 0 4px 16px rgba(225, 29, 72, 0.16);
+}
+
+.profile-subtab-btn.active .icon {
+  opacity: 1;
+  color: #fda4af;
+}
+
+.profile-tab-pane {
+  animation: profileFadeIn 0.22s ease;
+}
+
+@keyframes profileFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+#section-profile .profile-two-col {
+  gap: 1.35rem;
+}
+
+#section-profile .profile-panel,
+#section-profile .tastes-panel,
+#section-profile .discord-connect-panel {
+  padding: 1.45rem 1.6rem;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.24);
+}
+
+#section-profile .tastes-group {
+  margin-bottom: 1.25rem;
+}
+
+#section-profile .form-group {
+  margin-bottom: 1.05rem;
+}
+
+#section-profile.visitor-readonly .profile-owner-only {
+  display: none !important;
+}
+
 #prof-trophies-strip {
   display: flex;
   flex-wrap: wrap;

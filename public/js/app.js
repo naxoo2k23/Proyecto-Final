@@ -2639,6 +2639,7 @@ function setProfileReadOnlyMode(isVisitor, targetData = null) {
   });
 
   if (locked) {
+    switchProfileSubtab('overview');
     ['prof-email', 'prof-phone', 'prof-username-readonly', 'prof-account-role'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.value = '';
@@ -3140,7 +3141,28 @@ async function persistAvatarChange(avatarUrl) {
   }
 }
 
+function switchProfileSubtab(tabKey) {
+  const key = tabKey || 'overview';
+  document.querySelectorAll('#profile-subtabs .profile-subtab-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.ptab === key);
+  });
+  document.querySelectorAll('#section-profile .profile-tab-pane').forEach(pane => {
+    const isTarget = pane.id === `ptab-${key}`;
+    pane.style.display = isTarget ? 'block' : 'none';
+    pane.classList.toggle('active', isTarget);
+  });
+}
+
+function setupProfileSubtabs() {
+  document.querySelectorAll('#profile-subtabs .profile-subtab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      switchProfileSubtab(btn.dataset.ptab);
+    });
+  });
+}
+
 function setupProfileForm() {
+  setupProfileSubtabs();
   // 1. Subir imagen desde archivo local o URL
   document.getElementById('prof-avatar-file')?.addEventListener('change', async (e) => {
     const file = e.target.files && e.target.files[0];
