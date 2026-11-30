@@ -492,5 +492,13 @@ const API = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ fileName, contentType, dataBase64, folder })
     });
+  },
+
+  async deleteUserAccount(username) {
+    return this.requestJson('/api/users/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username })
+    });
   }
 };

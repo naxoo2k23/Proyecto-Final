@@ -300,6 +300,11 @@ public class ServidorPlayMatch {
                 return;
             }
             try {
+                Usuario authUser = autenticarBearer(exchange, db);
+                if (authUser == null || !"ADMIN".equalsIgnoreCase(authUser.getRol())) {
+                    enviarError(exchange, 403, "Panel exclusivo para el administrador.");
+                    return;
+                }
                 Map<String, Integer> stats = db.obtenerEstadisticasGenerales();
                 String json = "{" +
                         "\"dbEngine\":\"" + JsonUtils.escape(db.getNombreMotor()) + "\"," +
@@ -343,6 +348,11 @@ public class ServidorPlayMatch {
             }
             if (!"GET".equalsIgnoreCase(metodo)) {
                 enviarError(exchange, 405, "Método no permitido.");
+                return;
+            }
+            Usuario authUser = autenticarBearer(exchange, db);
+            if (authUser == null || !"ADMIN".equalsIgnoreCase(authUser.getRol())) {
+                enviarError(exchange, 403, "Panel exclusivo para el administrador.");
                 return;
             }
             ConfiguracionDB cfg = db.getConfigDB();
@@ -448,6 +458,11 @@ public class ServidorPlayMatch {
                     enviarRespuestaJson(exchange, 200, sb.toString());
 
                 } else if ("POST".equalsIgnoreCase(metodo)) {
+                    Usuario authUser = autenticarBearer(exchange, db);
+                    if (authUser == null || !"ADMIN".equalsIgnoreCase(authUser.getRol())) {
+                        enviarError(exchange, 403, "Solo el administrador puede agregar juegos al catálogo.");
+                        return;
+                    }
                     String cuerpo = leerCuerpo(exchange);
                     Map<String, String> datos = JsonUtils.parseSimpleJsonObject(cuerpo);
                     String nombre = datos.get("name");
@@ -507,9 +522,8 @@ public class ServidorPlayMatch {
                     if (ruta.endsWith("/me")) {
                         String reqUser = params.get("username");
                         Usuario u = db.buscarUsuarioPorUsername(reqUser);
-                        String token = extraerTokenBearer(exchange);
-                        String authUserId = token != null ? SESIONES_ACTIVAS.get(token) : null;
-                        if (u == null || authUserId == null || !u.getId().equals(authUserId)) {
+                        Usuario authUser = autenticarBearer(exchange, db);
+                        if (u == null || authUser == null || (!u.getId().equals(authUser.getId()) && !"ADMIN".equalsIgnoreCase(authUser.getRol()))) {
                             enviarError(exchange, 401, "No autorizado para consultar datos privados de cuenta.");
                             return;
                         }
@@ -547,6 +561,11 @@ public class ServidorPlayMatch {
                         return;
                     }
 
+                    Usuario authUser = autenticarBearer(exchange, db);
+                    if (authUser == null || !"ADMIN".equalsIgnoreCase(authUser.getRol())) {
+                        enviarError(exchange, 403, "Acceso restringido: solo el administrador puede listar las cuentas.");
+                        return;
+                    }
                     String q = params.get("q");
                     List<Usuario> lista = db.obtenerTodosLosUsuarios(q);
                     StringBuilder sb = new StringBuilder("[");
@@ -556,6 +575,26 @@ public class ServidorPlayMatch {
                     }
                     sb.append("]");
                     enviarRespuestaJson(exchange, 200, sb.toString());
+
+                } else if ("POST".equalsIgnoreCase(metodo) && ruta.endsWith("/delete")) {
+                    Usuario authUser = autenticarBearer(exchange, db);
+                    if (authUser == null || !"ADMIN".equalsIgnoreCase(authUser.getRol())) {
+                        enviarError(exchange, 403, "Solo el administrador puede eliminar cuentas.");
+                        return;
+                    }
+                    String cuerpo = leerCuerpo(exchange);
+                    Map<String, String> datos = JsonUtils.parseSimpleJsonObject(cuerpo);
+                    String target = datos.get("username");
+                    if (target == null || target.trim().isEmpty()) {
+                        enviarError(exchange, 400, "Debes indicar el usuario a eliminar.");
+                        return;
+                    }
+                    boolean deleted = db.eliminarUsuarioPorUsername(target.trim());
+                    if (!deleted) {
+                        enviarError(exchange, 400, "No se pudo eliminar (usuario inexistente o es administrador).");
+                        return;
+                    }
+                    enviarRespuestaJson(exchange, 200, "{\"message\":\"Cuenta eliminada correctamente\"}");
 
                 } else if (("POST".equalsIgnoreCase(metodo) || "PUT".equalsIgnoreCase(metodo)) && ruta.endsWith("/account")) {
                     String cuerpo = leerCuerpo(exchange);
@@ -1570,6 +1609,11 @@ public class ServidorPlayMatch {
                         enviarError(exchange, 400, "No se pudo inscribir (cupos llenos, equipo duplicado o torneo inexistente).");
                     }
                 } else if ("POST".equalsIgnoreCase(metodo)) {
+                    Usuario authUser = autenticarBearer(exchange, db);
+                    if (authUser == null || (!"ADMIN".equalsIgnoreCase(authUser.getRol()) && !"ORGANIZER".equalsIgnoreCase(authUser.getRol()))) {
+                        enviarError(exchange, 403, "Solo administradores u organizadores autorizados pueden crear torneos.");
+                        return;
+                    }
                     String cuerpo = leerCuerpo(exchange);
                     Map<String, String> datos = JsonUtils.parseSimpleJsonObject(cuerpo);
                     String titulo = datos.get("title");

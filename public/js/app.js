@@ -256,10 +256,19 @@ function updateAuthUI() {
     topDot.className = `presence-dot-mini ${stCls[state.myPresenceStatus] || 'online'}`;
   }
   if (state.currentUser) {
+    const roleUpper = String(state.currentUser.role || 'GAMER').toUpperCase();
+    const isAdmin = roleUpper === 'ADMIN';
+    const canOrganize = isAdmin || roleUpper === 'ORGANIZER';
+
     if (navName) navName.innerText = state.currentUser.username;
     if (navAvatar) navAvatar.src = state.currentUser.avatar || defaultAvatarUrl(state.currentUser.username);
-    if (navRole) navRole.innerText = `${state.currentUser.role || 'GAMER'} · ${stText}`;
+    if (navRole) navRole.innerText = `${roleUpper} · ${stText}`;
     if (igHandle) igHandle.innerText = `@${state.currentUser.username}`;
+
+    const adminNav = document.getElementById('nav-admin-item');
+    if (adminNav) adminNav.style.display = isAdmin ? '' : 'none';
+    const addTourneyBtn = document.getElementById('btn-open-add-tournament');
+    if (addTourneyBtn) addTourneyBtn.style.display = canOrganize ? '' : 'none';
   }
 }
 
@@ -3446,6 +3455,22 @@ function setupDatabaseMonitor() {
   document.getElementById('btn-refresh-db')?.addEventListener('click', loadDatabaseExplorer);
 }
 
+async function adminDeleteUser(username) {
+  if (!username || !confirm(`¿Eliminar la cuenta @${username}? Esta acción no se puede deshacer.`)) return;
+  try {
+    const { ok, data } = await API.deleteUserAccount(username);
+    if (!ok) {
+      showToast((data && data.error) || 'No se pudo eliminar la cuenta.', true);
+      return;
+    }
+    showToast(`Cuenta @${username} eliminada.`);
+    loadDatabaseExplorer();
+    loadLfgPlayers();
+  } catch (err) {
+    showToast('Error al eliminar la cuenta.', true);
+  }
+}
+
 async function loadDatabaseExplorer() {
   const usersTbody = document.getElementById('db-users-tbody');
   const gamesTbody = document.getElementById('db-games-tbody');
@@ -3465,15 +3490,19 @@ async function loadDatabaseExplorer() {
     usersTbody.innerHTML = users.length === 0
       ? '<tr><td colspan="5" style="text-align:center;">Sin usuarios coincidentes.</td></tr>'
       : users.map(u => {
-        const badgeClass = u.phoneVerified ? 'verified' : 'pending';
-        const badgeText = u.phoneVerified ? 'Privado · Verificado' : (u.hasPhone ? 'Privado · Pendiente' : 'Privado · Sin número');
+        const badgeClass = u.emailVerified ? 'verified' : 'pending';
+        const badgeText = u.emailVerified ? 'Correo Verificado' : 'Correo Pendiente';
+        const isAdm = String(u.role || '').toUpperCase() === 'ADMIN';
+        const delBtn = isAdm
+          ? ''
+          : ` <button type="button" class="btn btn-secondary btn-sm" style="margin-left:0.5rem;padding:0.2rem 0.5rem;font-size:0.7rem;" onclick="adminDeleteUser('${escapeHtml(u.username)}')">Eliminar</button>`;
         return `
         <tr>
           <td><strong style="color:#fff;">@${escapeHtml(u.username)}</strong></td>
           <td>${escapeHtml(u.email)}</td>
           <td><span class="status-pill ${badgeClass}">${badgeText}</span></td>
           <td><span class="role-pill ${escapeHtml(u.role)}">${escapeHtml(u.role)}</span></td>
-          <td style="font-size:0.76rem;color:var(--text-muted);">${escapeHtml(u.createdAt || 'Reciente')}</td>
+          <td style="font-size:0.76rem;color:var(--text-muted);">${escapeHtml(u.createdAt || 'Reciente')}${delBtn}</td>
         </tr>
       `;
       }).join('');

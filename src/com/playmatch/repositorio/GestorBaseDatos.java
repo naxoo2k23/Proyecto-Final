@@ -548,6 +548,7 @@ public class GestorBaseDatos {
             if (!seedDemo) {
                 limpiarCuentasDemoPrehechas(conn);
             }
+            asegurarCuentaAdminPrincipal(conn);
             return;
         }
 
@@ -577,15 +578,64 @@ public class GestorBaseDatos {
         } finally {
             conn.setAutoCommit(prevAutoCommit);
         }
+        asegurarCuentaAdminPrincipal(conn);
+    }
+
+    private void asegurarCuentaAdminPrincipal(Connection conn) {
+        try {
+            boolean existe = false;
+            try (PreparedStatement ps = conn.prepareStatement("SELECT id FROM users WHERE id = 'u-1' OR LOWER(username) = 'jesus_villasanti' LIMIT 1");
+                 ResultSet rs = ps.executeQuery()) {
+                existe = rs.next();
+            }
+            if (!existe) {
+                String hashAdmin = SeguridadUtil.hashPassword("admin123");
+                try (PreparedStatement pu = conn.prepareStatement(
+                        "INSERT INTO users (id, username, email, password_hash, avatar_url, telefono, phone_verified, email_verified, role) " +
+                        "VALUES ('u-1', 'Jesus_Villasanti', 'jesus.villasanti@enfaplay.cl', ?, ?, '+56 9 8123 4567', 1, 1, 'ADMIN') ON CONFLICT DO NOTHING")) {
+                    pu.setString(1, hashAdmin);
+                    pu.setString(2, avatarPorDefecto("Jesus_Villasanti"));
+                    pu.executeUpdate();
+                }
+                try (PreparedStatement pp = conn.prepareStatement(
+                        "INSERT INTO player_profiles (id, user_id, bio, country, region, toxic_level, reputation_score, preferred_schedule, steam_id, riot_id, discord_tag, discord_id, discord_connected, favorite_games, favorite_genres, play_preferences, star_rating, rating_count, card_frame, equipped_title) " +
+                        "VALUES ('p-1', 'u-1', 'Fundador y Administrador de ENFA PLAY.', 'Chile', 'Región Metropolitana (San Joaquín)', 'ZERO_TOXIC', 100, 'Noches (21:00 - 01:00)', '', 'Jesus#CHI', '', '', 0, 'valorant,marvel-rivals,cs2', 'Tactical FPS,Hero Shooter', 'Escuadra,Con Micrófono,Sin Toxicidad', 5.0, 1, 'CHALLENGER', 'Fundador') ON CONFLICT DO NOTHING")) {
+                    pp.executeUpdate();
+                }
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "INSERT INTO player_game_stats (id, user_id, game_id, in_game_rank, preferred_role, playstyle, is_primary) " +
+                        "VALUES ('s-1', 'u-1', 'g-val', 'Inmortal 1', 'Controlador (Omen / Viper)', 'TRYHARD', 1) ON CONFLICT DO NOTHING")) {
+                    ps.executeUpdate();
+                }
+            } else {
+                try (Statement st = conn.createStatement()) {
+                    st.execute("UPDATE users SET role = 'ADMIN', email_verified = 1, phone_verified = 1 WHERE id = 'u-1' OR LOWER(username) = 'jesus_villasanti';");
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("[DB] Aviso asegurando cuenta admin Jesus_Villasanti: " + e.getMessage());
+        }
     }
 
     private void limpiarCuentasDemoPrehechas(Connection conn) {
         try (Statement st = conn.createStatement()) {
             st.execute("DELETE FROM chat_messages WHERE id IN ('msg-1','msg-2','msg-3','msg-4','msg-5','msg-6') " +
-                    "OR sender_id IN ('u-1','u-2','u-3','u-4','u-5','u-6','u-7','u-8','8176a6de-30d2-47d2-b13e-f0fff8734ad6');");
-            st.execute("DELETE FROM users WHERE id IN ('u-1','u-2','u-3','u-4','u-5','u-6','u-7','u-8','8176a6de-30d2-47d2-b13e-f0fff8734ad6');");
+                    "OR sender_id IN ('u-2','u-3','u-4','u-5','u-6','u-7','u-8','8176a6de-30d2-47d2-b13e-f0fff8734ad6');");
+            st.execute("DELETE FROM users WHERE id IN ('u-2','u-3','u-4','u-5','u-6','u-7','u-8','8176a6de-30d2-47d2-b13e-f0fff8734ad6');");
         } catch (SQLException e) {
             System.err.println("[DB] Aviso limpiando cuentas demo: " + e.getMessage());
+        }
+    }
+
+    public synchronized boolean eliminarUsuarioPorUsername(String username) {
+        Usuario u = buscarUsuarioPorUsername(username);
+        if (u == null || "ADMIN".equalsIgnoreCase(u.getRol())) return false;
+        try (Connection conn = abrirConexion();
+             PreparedStatement ps = conn.prepareStatement("DELETE FROM users WHERE id = ?")) {
+            ps.setString(1, u.getId());
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new RuntimeException("Error eliminando usuario", e);
         }
     }
 
