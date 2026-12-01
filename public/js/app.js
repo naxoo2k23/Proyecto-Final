@@ -312,9 +312,20 @@ function initRealtimeEvents() {
       try {
         const d = JSON.parse(e.data || '{}');
         loadFriendsInbox();
-        if (d.sender && state.currentUser && d.sender.toLowerCase() !== state.currentUser.username.toLowerCase() &&
-            (document.hidden || state.currentTab !== 'chat' || !state.activeDmFriend || state.activeDmFriend.toLowerCase() !== d.sender.toLowerCase())) {
-          showBrowserPushNotification(`Mensaje directo de @${d.sender}`, d.dm?.content || 'Nuevo mensaje en ENFA PLAY');
+        const isIncoming = d.sender && state.currentUser && d.sender.toLowerCase() !== state.currentUser.username.toLowerCase();
+        if (isIncoming) {
+          playNotificationSound('dm');
+          if (!state.floatingChatUser) {
+            activateFloatingChat(d.sender, { openPopup: false, incrementBadge: true });
+          } else if (state.floatingChatUser.toLowerCase() === d.sender.toLowerCase()) {
+            refreshFloatingChatMessages(!state.floatingChatOpen);
+          } else {
+            activateFloatingChat(d.sender, { openPopup: false, incrementBadge: true });
+          }
+          if (document.hidden || state.currentTab !== 'chat' || !state.activeDmFriend || state.activeDmFriend.toLowerCase() !== d.sender.toLowerCase()) {
+            showBrowserPushNotification(`Mensaje directo de @${d.sender}`, d.dm?.content || 'Nuevo mensaje en ENFA PLAY');
+            showToast(`Nuevo mensaje de @${d.sender}`);
+          }
         }
         if (state.activeDmFriend && d.sender &&
             (d.sender.toLowerCase() === state.activeDmFriend.toLowerCase() ||
@@ -345,6 +356,9 @@ function initRealtimeEvents() {
     es.addEventListener('chat', (e) => {
       try {
         const d = JSON.parse(e.data || '{}');
+        if (d.sender && state.currentUser && d.sender.toLowerCase() !== state.currentUser.username.toLowerCase()) {
+          playNotificationSound('chat');
+        }
         if (state.currentTab === 'chat' && state.chatMode === 'channels' &&
             (!d.channel || d.channel === state.activeChannel)) {
           fetchAndRenderChat();
@@ -358,9 +372,14 @@ function initRealtimeEvents() {
         loadFriendsInbox();
         loadInvites();
         if (d.type === 'friend_request' && d.from) {
+          playNotificationSound('notif');
           showBrowserPushNotification('Nueva solicitud de amistad', `@${d.from} te envió una solicitud en ENFA PLAY`);
         } else if (d.type === 'match_invite' && d.from) {
+          playNotificationSound('notif');
           showBrowserPushNotification('Nueva invitación LFG', `@${d.from} te invitó a jugar ${d.game || 'ENFA PLAY'}`);
+        } else if (d.type === 'new_follower' && d.from) {
+          playNotificationSound('notif');
+          showToast(`@${d.from} comenzó a seguirte`);
         }
         if (d.type === 'moderation_update') {
           loadLfgPlayers();
@@ -2017,6 +2036,7 @@ async function openDirectChatWith(friendUsername) {
   renderIgSidebarList();
   await fetchActiveDmMessages(true);
   await loadFriendsInbox();
+  activateFloatingChat(friendUsername, { openPopup: false });
   document.getElementById('ig-dm-input')?.focus();
 }
 
@@ -3267,8 +3287,226 @@ function setupProfileSubtabs() {
   });
 }
 
+// =========================================================================
+// SONIDO DE NOTIFICACIÓN WEB AUDIO + BURBUJA FLOTANTE ARRASTRABLE
+// =========================================================================
+let pmAudioCtx = null;
+
+function ensureAudioUnlocked() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!pmAudioCtx) pmAudioCtx = new AudioCtx();
+    if (pmAudioCtx.state === 'suspended') pmAudioCtx.resume().catch(() => {});
+    return pmAudioCtx;
+  } catch (e) {
+    return null;
+  }
+}
+
+document.addEventListener('pointerdown', ensureAudioUnlocked, { once: true, passive: true });
+document.addEventListener('keydown', ensureAudioUnlocked, { once: true, passive: true });
+
+function playNotificationSound(kind = 'dm') {
+  try {
+    const ctx = ensureAudioUnlocked();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = kind === 'dm' ? [880, 1174.66] : (kind === 'chat' ? [659.25] : [783.99, 1046.5]);
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.085);
+      gain.gain.setValueAtTime(0.001, now + idx * 0.085);
+      gain.gain.exponentialRampToValueAtTime(0.14, now + idx * 0.085 + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.085 + 0.18);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.085);
+      osc.stop(now + idx * 0.085 + 0.19);
+    });
+  } catch (e) {}
+}
+
+async function activateFloatingChat(username, options = {}) {
+  if (!username || !state.currentUser) return;
+  const dock = document.getElementById('floating-chat-dock');
+  const headAv = document.getElementById('floating-chat-head-avatar');
+  const popAv = document.getElementById('floating-chat-popup-avatar');
+  const popName = document.getElementById('floating-chat-popup-name');
+  const popup = document.getElementById('floating-chat-popup');
+  const badge = document.getElementById('floating-chat-badge');
+  if (!dock) return;
+
+  const changedUser = !state.floatingChatUser || state.floatingChatUser.toLowerCase() !== username.toLowerCase();
+  state.floatingChatUser = username;
+  if (changedUser) state.floatingUnreadCount = 0;
+  if (options.incrementBadge && !state.floatingChatOpen) {
+    state.floatingUnreadCount = (state.floatingUnreadCount || 0) + 1;
+  }
+
+  const avUrl = defaultAvatarUrl(username);
+  if (headAv) headAv.src = avUrl;
+  if (popAv) popAv.src = avUrl;
+  if (popName) popName.innerText = `@${username}`;
+  dock.style.display = 'flex';
+
+  if (options.openPopup) {
+    state.floatingChatOpen = true;
+    state.floatingUnreadCount = 0;
+    if (popup) popup.style.display = 'flex';
+  }
+  if (badge) {
+    badge.style.display = state.floatingUnreadCount > 0 ? 'inline-flex' : 'none';
+    badge.innerText = String(state.floatingUnreadCount);
+  }
+  await refreshFloatingChatMessages(false);
+}
+
+async function refreshFloatingChatMessages(incrementIfClosed = false) {
+  if (!state.currentUser || !state.floatingChatUser) return;
+  try {
+    const { ok, data } = await API.getDirectMessages(state.currentUser.username, state.floatingChatUser);
+    if (!ok || !data) return;
+    const friend = data.friend || {};
+    if (friend.avatarUrl) {
+      const headAv = document.getElementById('floating-chat-head-avatar');
+      const popAv = document.getElementById('floating-chat-popup-avatar');
+      if (headAv) headAv.src = friend.avatarUrl;
+      if (popAv) popAv.src = friend.avatarUrl;
+    }
+    const msgsEl = document.getElementById('floating-chat-messages');
+    const messages = Array.isArray(data.messages) ? data.messages : [];
+    if (msgsEl) {
+      if (messages.length === 0) {
+        msgsEl.innerHTML = `<div style="text-align:center;color:var(--text-muted);font-size:0.78rem;margin:auto;">Saluda a @${escapeHtml(state.floatingChatUser)} para comenzar.</div>`;
+      } else {
+        msgsEl.innerHTML = messages.map(m => {
+          const isMine = m.sender && state.currentUser && m.sender.toLowerCase() === state.currentUser.username.toLowerCase();
+          return `<div class="floating-msg-bubble ${isMine ? 'mine' : 'theirs'}">${escapeHtml(m.content || '')}</div>`;
+        }).join('');
+        msgsEl.scrollTop = msgsEl.scrollHeight;
+      }
+    }
+    if (incrementIfClosed && !state.floatingChatOpen) {
+      state.floatingUnreadCount = (state.floatingUnreadCount || 0) + 1;
+      const badge = document.getElementById('floating-chat-badge');
+      if (badge) {
+        badge.style.display = 'inline-flex';
+        badge.innerText = String(state.floatingUnreadCount);
+      }
+    }
+  } catch (e) {}
+}
+
+function setupFloatingChatDock() {
+  const dock = document.getElementById('floating-chat-dock');
+  const head = document.getElementById('floating-chat-head');
+  const popup = document.getElementById('floating-chat-popup');
+  const badge = document.getElementById('floating-chat-badge');
+  if (!dock || !head) return;
+
+  let dragging = false;
+  let moved = false;
+  let startX = 0, startY = 0, origRight = 24, origBottom = 24;
+
+  const onStart = (clientX, clientY, target) => {
+    if (target && target.id === 'floating-chat-close') return;
+    dragging = true;
+    moved = false;
+    startX = clientX;
+    startY = clientY;
+    const rect = dock.getBoundingClientRect();
+    origRight = Math.max(8, window.innerWidth - rect.right);
+    origBottom = Math.max(8, window.innerHeight - rect.bottom);
+  };
+
+  const onMove = (clientX, clientY) => {
+    if (!dragging) return;
+    const dx = clientX - startX;
+    const dy = clientY - startY;
+    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
+    const newRight = Math.min(Math.max(8, origRight - dx), window.innerWidth - 72);
+    const newBottom = Math.min(Math.max(8, origBottom - dy), window.innerHeight - 72);
+    dock.style.right = `${newRight}px`;
+    dock.style.bottom = `${newBottom}px`;
+  };
+
+  const onEnd = () => {
+    if (!dragging) return;
+    dragging = false;
+    if (!moved) {
+      state.floatingChatOpen = !state.floatingChatOpen;
+      if (popup) popup.style.display = state.floatingChatOpen ? 'flex' : 'none';
+      if (state.floatingChatOpen) {
+        state.floatingUnreadCount = 0;
+        if (badge) badge.style.display = 'none';
+        refreshFloatingChatMessages(false);
+        document.getElementById('floating-chat-input')?.focus();
+      }
+    }
+  };
+
+  head.addEventListener('mousedown', (e) => onStart(e.clientX, e.clientY, e.target));
+  window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
+  window.addEventListener('mouseup', onEnd);
+
+  head.addEventListener('touchstart', (e) => {
+    const t = e.touches[0];
+    if (t) onStart(t.clientX, t.clientY, e.target);
+  }, { passive: true });
+  window.addEventListener('touchmove', (e) => {
+    if (!dragging) return;
+    const t = e.touches[0];
+    if (t) onMove(t.clientX, t.clientY);
+  }, { passive: true });
+  window.addEventListener('touchend', onEnd);
+
+  document.getElementById('floating-chat-close')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    dock.style.display = 'none';
+    state.floatingChatOpen = false;
+    state.floatingChatUser = null;
+  });
+
+  document.getElementById('floating-chat-minimize')?.addEventListener('click', () => {
+    state.floatingChatOpen = false;
+    if (popup) popup.style.display = 'none';
+  });
+
+  document.getElementById('floating-chat-expand')?.addEventListener('click', () => {
+    if (state.floatingChatUser) {
+      state.floatingChatOpen = false;
+      if (popup) popup.style.display = 'none';
+      openDirectChatWith(state.floatingChatUser);
+    }
+  });
+
+  document.getElementById('floating-chat-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!state.currentUser || !state.floatingChatUser) return;
+    const inp = document.getElementById('floating-chat-input');
+    const txt = inp?.value?.trim() || '';
+    if (!txt) return;
+    inp.value = '';
+    try {
+      const { ok } = await API.sendDirectMessage(state.currentUser.username, state.floatingChatUser, txt);
+      if (ok) {
+        await refreshFloatingChatMessages(false);
+        if (state.activeDmFriend && state.activeDmFriend.toLowerCase() === state.floatingChatUser.toLowerCase()) {
+          fetchActiveDmMessages(true);
+        }
+      }
+    } catch (err) {
+      showToast('Error al enviar mensaje.', true);
+    }
+  });
+}
+
 function setupProfileForm() {
   setupProfileSubtabs();
+  setupFloatingChatDock();
   // 1. Subir imagen desde archivo local o URL
   document.getElementById('prof-avatar-file')?.addEventListener('change', async (e) => {
     const file = e.target.files && e.target.files[0];
