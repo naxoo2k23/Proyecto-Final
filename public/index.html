@@ -55,7 +55,7 @@
 
         <div class="db-live-pill" id="db-live-pill">
           <span class="pulse-dot"></span>
-          <span id="db-live-label">Base de Datos · Conectada</span>
+          <span id="db-live-label">Arena En Línea · Chile</span>
         </div>
       </div>
 
@@ -886,33 +886,83 @@
             </div>
           </form>
 
-          <!-- PESTAÑA 2: RENDIMIENTO, CLIPS Y RESEÑAS -->
+          <!-- PESTAÑA 2: RENDIMIENTO, CLIPS Y RESEÑAS (ESTILO MEDAL.TV) -->
           <div class="profile-tab-pane" id="ptab-media" style="display:none;">
-            <div class="profile-two-col">
+            <!-- BENTO GRID SUPERIOR ESTILO MEDAL -->
+            <div class="medal-bento-grid">
+              <!-- IZQUIERDA: CLIP MÁS RECIENTE DESTACADO -->
+              <div class="medal-featured-card" id="medal-featured-clip">
+                <div class="medal-featured-empty">
+                  <span>Sin clips recientes todavía</span>
+                  <small>Sube tu mejor jugada abajo para destacarla aquí</small>
+                </div>
+              </div>
+
+              <!-- CENTRO: LOGROS + CONTADORES ESTILO MEDAL -->
+              <div class="medal-center-col">
+                <div class="medal-subcard medal-achievements-box">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.55rem;">
+                    <span class="medal-box-title">Logros y Trofeos</span>
+                    <span id="analytics-winrate-pill" class="status-pill verified">0% Win Rate</span>
+                  </div>
+                  <div id="prof-trophies-strip" class="dossier-trophies-row" style="margin-bottom:0;"></div>
+                </div>
+
+                <div class="medal-kpi-pair">
+                  <div class="medal-subcard medal-kpi-tile">
+                    <div class="medal-kpi-val"><strong id="stat-kpi-wins">0</strong> <small style="font-size:0.75rem;color:var(--text-muted);">/ <span id="stat-kpi-tourneys">0</span></small></div>
+                    <span class="medal-kpi-lbl">Victorias · Torneos</span>
+                  </div>
+                  <div class="medal-subcard medal-kpi-tile">
+                    <div class="medal-kpi-val"><strong id="stat-kpi-clips">0</strong></div>
+                    <span class="medal-kpi-lbl">Total Clips · <span id="stat-kpi-friends">0</span> Amigos</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- DERECHA: JUEGO PRINCIPAL / RECIENTE -->
+              <div class="medal-subcard medal-game-card">
+                <span class="medal-box-title" style="margin-bottom:0.55rem;display:block;">Juego Principal</span>
+                <div class="medal-game-poster" id="medal-game-poster">
+                  <img id="medal-game-img" src="/assets/games/valorant.jpg" alt="Juego Principal">
+                </div>
+                <strong id="medal-game-name" style="display:block;color:#fff;font-size:0.9rem;margin-top:0.55rem;text-align:center;">Valorant</strong>
+                <span id="medal-game-meta" style="display:block;color:var(--text-muted);font-size:0.74rem;text-align:center;margin-top:0.15rem;">En línea</span>
+              </div>
+            </div>
+
+            <!-- SECCIÓN CLIPS: SUBIDA + GRILLA VISUAL ESTILO MEDAL -->
+            <div id="profile-clips-panel" class="profile-panel" style="margin-top:1.35rem;">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.65rem;margin-bottom:0.85rem;">
+                <div>
+                  <h3 style="font-family:var(--font-display);font-size:1.08rem;margin:0;">Clips</h3>
+                  <p style="font-size:0.76rem;color:var(--text-muted);margin:0.15rem 0 0;">
+                    Sube videos locales (MP4 / WebM, máx. 50 MB) o pega un enlace externo.
+                  </p>
+                </div>
+                <span class="privacy-pill">Dossier Público</span>
+              </div>
+
+              <div id="profile-clip-add-wrap" class="clip-add-form" style="margin-bottom:1.15rem;">
+                <input type="text" id="clip-title-input" class="form-control" placeholder="Ej: Clutch 1v3 Ascent · Omen">
+                <div class="clip-add-row" style="flex-wrap:wrap;gap:0.45rem;">
+                  <input type="file" id="clip-file-input" accept="video/mp4,video/webm,video/quicktime" style="display:none;">
+                  <button type="button" id="btn-pick-clip-file" class="btn btn-secondary btn-sm" style="flex-shrink:0;">Subir Video Local</button>
+                  <input type="url" id="clip-url-input" class="form-control" placeholder="O pega enlace (YouTube, Twitch, Medal)..." style="flex:1;min-width:160px;">
+                  <select id="clip-game-select" class="form-select" style="width:130px;flex-shrink:0;"></select>
+                  <button type="button" id="btn-add-clip" class="btn btn-primary btn-sm" style="flex-shrink:0;">+ Agregar</button>
+                </div>
+                <div id="clip-file-status" style="display:none;font-size:0.74rem;color:var(--color-cyan);margin-top:0.35rem;"></div>
+              </div>
+
+              <div id="prof-clips-list" class="medal-clips-grid"></div>
+            </div>
+
+            <!-- FILA INFERIOR: ESTADÍSTICAS DE RESEÑAS + COMPAÑEROS -->
+            <div class="profile-two-col" style="margin-top:1.35rem;">
               <div id="profile-analytics-panel" class="profile-panel">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.65rem;">
-                  <h3 style="font-family:var(--font-display);font-size:1.05rem;margin:0;">Rendimiento Competitivo</h3>
-                  <span id="analytics-winrate-pill" class="status-pill verified">0% Win Rate</span>
-                </div>
-                <div class="analytics-kpi-grid">
-                  <div class="analytics-kpi-card">
-                    <strong id="stat-kpi-tourneys">0</strong>
-                    <span>Torneos</span>
-                  </div>
-                  <div class="analytics-kpi-card">
-                    <strong id="stat-kpi-wins">0</strong>
-                    <span>Victorias</span>
-                  </div>
-                  <div class="analytics-kpi-card">
-                    <strong id="stat-kpi-friends">0</strong>
-                    <span>Amigos</span>
-                  </div>
-                  <div class="analytics-kpi-card">
-                    <strong id="stat-kpi-clips">0</strong>
-                    <span>Highlights</span>
-                  </div>
-                </div>
-                <div style="margin-top:1rem;">
+                <h3 style="font-family:var(--font-display);font-size:1rem;margin:0 0 0.75rem;">Distribución y Compañeros</h3>
+                <div>
                   <div style="font-size:0.74rem;color:var(--text-muted);font-weight:600;margin-bottom:0.5rem;">Distribución de Reseñas</div>
                   <div id="prof-star-breakdown" class="star-breakdown-list"></div>
                 </div>
@@ -922,35 +972,10 @@
                 </div>
               </div>
 
-              <div id="profile-clips-panel" class="profile-panel">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.45rem;">
-                  <h3 style="font-family:var(--font-display);font-size:1.05rem;margin:0;">Mis Clips y Highlights</h3>
-                  <span class="privacy-pill">Dossier Público</span>
-                </div>
-                <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:0.9rem;">
-                  Sube un video directo desde tu PC o celular (MP4 / WebM, máx. 50 MB) o pega un enlace externo para destacar en tu perfil público.
-                </p>
-                <div id="profile-clip-add-wrap" class="clip-add-form">
-                  <input type="text" id="clip-title-input" class="form-control" placeholder="Ej: Clutch 1v3 Ascent · Omen">
-                  <div class="clip-add-row" style="flex-wrap:wrap;gap:0.45rem;">
-                    <input type="file" id="clip-file-input" accept="video/mp4,video/webm,video/quicktime" style="display:none;">
-                    <button type="button" id="btn-pick-clip-file" class="btn btn-secondary btn-sm" style="flex-shrink:0;">Subir Video Local</button>
-                    <input type="url" id="clip-url-input" class="form-control" placeholder="O pega enlace (YouTube, Twitch, Medal)..." style="flex:1;min-width:160px;">
-                    <select id="clip-game-select" class="form-select" style="width:130px;flex-shrink:0;"></select>
-                    <button type="button" id="btn-add-clip" class="btn btn-primary btn-sm" style="flex-shrink:0;">+ Agregar</button>
-                  </div>
-                  <div id="clip-file-status" style="display:none;font-size:0.74rem;color:var(--color-cyan);margin-top:0.35rem;"></div>
-                </div>
-                <div id="prof-clips-list" class="prof-clips-list"></div>
+              <div id="profile-reviews-panel" class="profile-panel">
+                <h3 style="font-family:var(--font-display);font-size:1rem;margin:0 0 0.75rem;">Reseñas de Compañeros</h3>
+                <div id="prof-reviews-list" class="dossier-reviews-list"></div>
               </div>
-            </div>
-
-            <div id="profile-reviews-panel" class="profile-panel" style="margin-top:1.35rem;">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.65rem;flex-wrap:wrap;gap:0.5rem;">
-                <h3 style="font-family:var(--font-display);font-size:1.05rem;margin:0;">Trofeos y Reseñas de Compañeros</h3>
-                <div id="prof-trophies-strip" class="dossier-trophies-row" style="margin-bottom:0;"></div>
-              </div>
-              <div id="prof-reviews-list" class="dossier-reviews-list"></div>
             </div>
           </div>
 

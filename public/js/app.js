@@ -637,6 +637,23 @@ function switchTab(tabId, options = {}) {
 async function loadStats() {
   try {
     const stats = await API.getStats();
+    const isAdmin = state.currentUser && String(state.currentUser.role || '').toUpperCase() === 'ADMIN';
+    let stats = null;
+    if (isAdmin) {
+      stats = await API.getStats();
+    }
+    if (!stats) {
+      const h = await API.getHealth();
+      if (h && h.counts) {
+        stats = {
+          users: h.counts.users,
+          profiles: h.counts.users,
+          games: h.counts.games,
+          tournaments: h.counts.tournaments,
+          lobbies: state.lobbiesCache?.length ?? 0
+        };
+      }
+    }
     if (!stats) return;
     const setText = (id, val) => {
       const el = document.getElementById(id);
@@ -651,7 +668,7 @@ async function loadStats() {
 
     const liveLabel = document.getElementById('db-live-label');
     if (liveLabel) {
-      liveLabel.innerText = stats.isPostgres ? 'PostgreSQL · Activa' : 'SQLite Local · Activa';
+      liveLabel.innerText = 'Arena En Línea · Chile';
     }
     const monEl = document.getElementById('db-monitor-engine-name');
     if (monEl) {
@@ -1343,27 +1360,34 @@ async function loadTournaments() {
     tournaments.forEach(t => {
       const card = document.createElement('div');
       card.className = 'tournament-card';
+      const coverUrl = getGameCoverArtwork(t.game);
+      const statusLabel = t.status === 'FINISHED' ? 'Finalizado' : (t.status === 'IN_PROGRESS' ? 'En Curso' : 'Inscripción Abierta');
+      const statusCls = t.status === 'FINISHED' ? 'finished' : (t.status === 'IN_PROGRESS' ? 'progress' : 'open');
       card.innerHTML = `
-        <div class="tournament-card-header">
-          <span class="badge-game ${escapeHtml(t.game)}">${escapeHtml(t.gameName)}</span>
-          <span style="font-size:0.74rem;color:${t.status === 'FINISHED' ? '#fbbf24' : (t.status === 'IN_PROGRESS' ? 'var(--color-cyan)' : 'var(--color-success)')};font-weight:600;">
-            ${t.status === 'FINISHED' ? 'Finalizado' : (t.status === 'IN_PROGRESS' ? 'En Curso' : 'Inscripción Abierta')}
-          </span>
+        <div class="tournament-card-banner" style="background-image:url('${escapeHtml(coverUrl)}');">
+          <div class="tournament-banner-overlay"></div>
+          <div class="tournament-banner-top">
+            <span class="badge-game ${escapeHtml(t.game)}">${escapeHtml(t.gameName)}</span>
+            <span class="tournament-status-chip ${statusCls}">${statusLabel}</span>
+          </div>
+          <div class="tournament-banner-prize">🏆 ${escapeHtml(t.prizePool)}</div>
         </div>
-        <h3>${escapeHtml(t.title)}</h3>
-        <div class="tournament-table-info">
-          <div>Premio: <strong>${escapeHtml(t.prizePool)}</strong></div>
-          <div>Fecha: <strong>${escapeHtml(t.startDate)}</strong></div>
-          <div>Equipos inscritos: <strong>${Number(t.registeredTeamsCount)} / ${Number(t.maxTeams)}</strong></div>
-          <div>Organizador: <strong>${escapeHtml(t.organizer)}</strong></div>
-        </div>
-        <div style="display:flex;gap:0.55rem;margin-top:auto;">
-          <button class="btn btn-primary btn-sm btn-join-tournament" style="flex:1;" data-tid="${escapeHtml(t.id)}" data-title="${escapeHtml(t.title)}">
-            Inscribir Equipo
-          </button>
-          <button class="btn btn-secondary btn-sm btn-view-bracket" data-tid="${escapeHtml(t.id)}">
-            Ver Llaves
-          </button>
+        <div class="tournament-card-body">
+          <h3>${escapeHtml(t.title)}</h3>
+          <div class="tournament-table-info">
+            <div>Fecha: <strong>${escapeHtml(t.startDate)}</strong></div>
+            <div>Equipos: <strong>${Number(t.registeredTeamsCount)} / ${Number(t.maxTeams)}</strong></div>
+            <div>Organizador: <strong>${escapeHtml(t.organizer)}</strong></div>
+            <div>Formato: <strong>Eliminación Directa</strong></div>
+          </div>
+          <div style="display:flex;gap:0.55rem;margin-top:auto;">
+            <button class="btn btn-primary btn-sm btn-join-tournament" style="flex:1;" data-tid="${escapeHtml(t.id)}" data-title="${escapeHtml(t.title)}">
+              Inscribir Equipo
+            </button>
+            <button class="btn btn-secondary btn-sm btn-view-bracket" data-tid="${escapeHtml(t.id)}">
+              Ver Llaves
+            </button>
+          </div>
         </div>
       `;
       container.appendChild(card);
@@ -2688,6 +2712,18 @@ function renderProfileIdentityBadges(profile = null, options = {}) {
   if (passCover && (profile?.game || !passCover.style.backgroundImage)) {
     passCover.style.backgroundImage = `linear-gradient(180deg, rgba(10, 15, 27, 0.04) 0%, rgba(10, 15, 27, 0.38) 100%), url("${getGameCoverArtwork(profile?.game || 'valorant')}")`;
   }
+  const medalImg = document.getElementById('medal-game-img');
+  const medalName = document.getElementById('medal-game-name');
+  const medalMeta = document.getElementById('medal-game-meta');
+  if (medalImg && (profile?.game || !medalImg.getAttribute('src'))) {
+    medalImg.src = getGameCoverArtwork(profile?.game || 'valorant');
+  }
+  if (medalName) {
+    medalName.innerText = profile?.gameName || profile?.game || 'Valorant';
+  }
+  if (medalMeta) {
+    medalMeta.innerText = profile?.rank ? `${profile.rank} · ${profile.role || 'Activo'}` : 'Activo en ENFA PLAY';
+  }
 
   const prevImg = document.getElementById('prof-avatar-preview');
   if (prevImg) prevImg.src = avatarSrc;
@@ -3009,33 +3045,65 @@ function renderProfileAnalyticsAndClips(stats, options = {}) {
   }
 
   const clipsWrap = document.getElementById('prof-clips-list');
+  const featuredWrap = document.getElementById('medal-featured-clip');
   if (clipsWrap) {
     const clips = Array.isArray(stats.clips) ? stats.clips : [];
     const hlCounter = document.getElementById('prof-highlights-count');
     if (hlCounter) hlCounter.innerText = String(clips.length);
+
+    if (featuredWrap) {
+      if (clips.length === 0) {
+        featuredWrap.innerHTML = `
+          <div class="medal-featured-empty">
+            <span>Sin clips recientes todavía</span>
+            <small>Sube tu mejor jugada abajo para destacarla aquí</small>
+          </div>
+        `;
+      } else {
+        const latest = clips[0];
+        const lm = extractClipMeta(latest.clipUrl);
+        if (lm.isLocalVideo) {
+          featuredWrap.innerHTML = `
+            <video src="${escapeHtml(latest.clipUrl)}" controls playsinline preload="metadata" class="medal-featured-media"></video>
+            <div class="medal-featured-badge">Más reciente · ${escapeHtml(latest.title)}</div>
+          `;
+        } else {
+          const thumb = lm.thumbUrl || getGameCoverArtwork(latest.gameCode);
+          featuredWrap.innerHTML = `
+            <a href="${escapeHtml(latest.clipUrl)}" target="_blank" rel="noopener noreferrer" class="medal-featured-link">
+              <img src="${escapeHtml(thumb)}" alt="${escapeHtml(latest.title)}" class="medal-featured-media">
+              <div class="medal-play-circle">▶</div>
+              <div class="medal-featured-badge">Más reciente · ${escapeHtml(latest.title)}</div>
+            </a>
+          `;
+        }
+      }
+    }
+
     if (clips.length === 0) {
       clipsWrap.innerHTML = isReadOnly
-        ? '<div style="font-size:0.78rem;color:var(--text-muted);">Este jugador aún no ha subido clips o highlights.</div>'
-        : '<div style="font-size:0.78rem;color:var(--text-muted);">No has subido clips o highlights todavía.</div>';
+        ? '<div style="font-size:0.82rem;color:var(--text-muted);grid-column:1/-1;padding:1rem 0;">Este jugador aún no ha subido clips o highlights.</div>'
+        : '<div style="font-size:0.82rem;color:var(--text-muted);grid-column:1/-1;padding:1rem 0;">No has subido clips o highlights todavía.</div>';
     } else {
       clipsWrap.innerHTML = clips.map(cl => {
         const meta = extractClipMeta(cl.clipUrl);
+        const previewHtml = meta.isLocalVideo
+          ? `<video src="${escapeHtml(cl.clipUrl)}" controls playsinline preload="metadata" class="medal-clip-thumb"></video>`
+          : `<a href="${escapeHtml(cl.clipUrl)}" target="_blank" rel="noopener noreferrer" class="medal-clip-link">
+               <img src="${escapeHtml(meta.thumbUrl || getGameCoverArtwork(cl.gameCode))}" alt="${escapeHtml(cl.title)}" class="medal-clip-thumb">
+               <span class="medal-clip-play-mini">▶</span>
+             </a>`;
         return `
-          <div class="clip-item-card" style="flex-direction:column;align-items:stretch;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
-              <div style="min-width:0;flex:1;">
-                <div style="display:flex;align-items:center;gap:0.4rem;margin-bottom:0.15rem;">
-                  <span class="clip-play-tag">${escapeHtml(meta.platform)}</span>
-                  <span style="font-size:0.7rem;color:var(--text-muted);">${escapeHtml(cl.gameName || cl.gameCode)}</span>
-                </div>
-                <strong style="font-size:0.82rem;color:#fff;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(cl.title)}</strong>
-              </div>
-              <div style="display:flex;gap:0.35rem;flex-shrink:0;">
-                ${meta.isLocalVideo ? '' : `<a href="${escapeHtml(cl.clipUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Ver</a>`}
-                ${!isReadOnly ? `<button type="button" class="btn btn-danger btn-sm btn-del-clip" data-cid="${escapeHtml(cl.id)}">&times;</button>` : ''}
-              </div>
+          <div class="medal-clip-card">
+            <div class="medal-clip-media-wrap">
+              ${previewHtml}
+              <span class="medal-clip-game-tag">${escapeHtml(cl.gameName || cl.gameCode)}</span>
+              ${!isReadOnly ? `<button type="button" class="medal-clip-del btn-del-clip" data-cid="${escapeHtml(cl.id)}" title="Eliminar clip">&times;</button>` : ''}
             </div>
-            ${meta.isLocalVideo ? `<video src="${escapeHtml(cl.clipUrl)}" controls playsinline preload="metadata" style="width:100%;max-height:220px;border-radius:8px;margin-top:0.5rem;background:#000;"></video>` : ''}
+            <div class="medal-clip-meta">
+              <strong title="${escapeHtml(cl.title)}">${escapeHtml(cl.title)}</strong>
+              <span>${escapeHtml(meta.platform)}</span>
+            </div>
           </div>
         `;
       }).join('');
