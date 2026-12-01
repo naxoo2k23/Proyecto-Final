@@ -327,6 +327,34 @@ public class GestorBaseDatos {
                            "FOREIGN KEY (followed_id) REFERENCES users(id) ON DELETE CASCADE, " +
                            "UNIQUE(follower_id, followed_id));");
             }
+            try {
+                st.execute("ALTER TABLE player_clips ADD COLUMN views_count INTEGER DEFAULT 0");
+            } catch (SQLException ignored) {}
+            try {
+                st.execute("ALTER TABLE player_clips ADD COLUMN likes_count INTEGER DEFAULT 0");
+            } catch (SQLException ignored) {}
+            if (!existeTablaSql(conn, "clip_likes")) {
+                st.execute("CREATE TABLE IF NOT EXISTS clip_likes (" +
+                           "clip_id VARCHAR(36) NOT NULL, user_id VARCHAR(36) NOT NULL, " +
+                           "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (clip_id, user_id), " +
+                           "FOREIGN KEY (clip_id) REFERENCES player_clips(id) ON DELETE CASCADE, " +
+                           "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE);");
+            }
+            if (!existeTablaSql(conn, "clip_comments")) {
+                st.execute("CREATE TABLE IF NOT EXISTS clip_comments (" +
+                           "id VARCHAR(36) PRIMARY KEY, clip_id VARCHAR(36) NOT NULL, user_id VARCHAR(36) NOT NULL, " +
+                           "comment VARCHAR(300) NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, " +
+                           "FOREIGN KEY (clip_id) REFERENCES player_clips(id) ON DELETE CASCADE, " +
+                           "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE);");
+            }
+            if (!existeTablaSql(conn, "user_notifications")) {
+                st.execute("CREATE TABLE IF NOT EXISTS user_notifications (" +
+                           "id VARCHAR(36) PRIMARY KEY, user_id VARCHAR(36) NOT NULL, type VARCHAR(30) NOT NULL, " +
+                           "title VARCHAR(140) NOT NULL, body VARCHAR(260) DEFAULT '', actor_username VARCHAR(60) DEFAULT '', " +
+                           "link_tab VARCHAR(30) DEFAULT '', link_id VARCHAR(64) DEFAULT '', is_read INTEGER DEFAULT 0, " +
+                           "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, " +
+                           "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE);");
+            }
             st.execute("UPDATE player_profiles SET equipped_title = 'Héroe de Internet' WHERE equipped_title = 'Jugador Activo';");
             // Migrar avatares robots antiguos al nuevo avatar SVG propio /api/avatar
             try (PreparedStatement pu = conn.prepareStatement("SELECT id, username FROM users WHERE avatar_url IS NULL OR avatar_url = '' OR avatar_url LIKE '%dicebear.com/7.x/bottts%'");
@@ -550,14 +578,31 @@ public class GestorBaseDatos {
                 "FOREIGN KEY (reporter_id) REFERENCES users(id) ON DELETE CASCADE, FOREIGN KEY (reported_id) REFERENCES users(id) ON DELETE CASCADE);" +
                 "CREATE TABLE IF NOT EXISTS player_clips (" +
                 "id VARCHAR(36) PRIMARY KEY, user_id VARCHAR(36) NOT NULL, title VARCHAR(120) NOT NULL, " +
-                "clip_url TEXT NOT NULL, game_code VARCHAR(40) NOT NULL DEFAULT 'valorant', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, " +
+                "clip_url TEXT NOT NULL, game_code VARCHAR(40) NOT NULL DEFAULT 'valorant', " +
+                "views_count INTEGER DEFAULT 0, likes_count INTEGER DEFAULT 0, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, " +
                 "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE);" +
                 "CREATE TABLE IF NOT EXISTS user_follows (" +
                 "id VARCHAR(36) PRIMARY KEY, follower_id VARCHAR(36) NOT NULL, followed_id VARCHAR(36) NOT NULL, " +
                 "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, " +
                 "FOREIGN KEY (follower_id) REFERENCES users(id) ON DELETE CASCADE, " +
                 "FOREIGN KEY (followed_id) REFERENCES users(id) ON DELETE CASCADE, " +
-                "UNIQUE(follower_id, followed_id));";
+                "UNIQUE(follower_id, followed_id));" +
+                "CREATE TABLE IF NOT EXISTS clip_likes (" +
+                "clip_id VARCHAR(36) NOT NULL, user_id VARCHAR(36) NOT NULL, " +
+                "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (clip_id, user_id), " +
+                "FOREIGN KEY (clip_id) REFERENCES player_clips(id) ON DELETE CASCADE, " +
+                "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE);" +
+                "CREATE TABLE IF NOT EXISTS clip_comments (" +
+                "id VARCHAR(36) PRIMARY KEY, clip_id VARCHAR(36) NOT NULL, user_id VARCHAR(36) NOT NULL, " +
+                "comment VARCHAR(300) NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, " +
+                "FOREIGN KEY (clip_id) REFERENCES player_clips(id) ON DELETE CASCADE, " +
+                "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE);" +
+                "CREATE TABLE IF NOT EXISTS user_notifications (" +
+                "id VARCHAR(36) PRIMARY KEY, user_id VARCHAR(36) NOT NULL, type VARCHAR(30) NOT NULL, " +
+                "title VARCHAR(140) NOT NULL, body VARCHAR(260) DEFAULT '', actor_username VARCHAR(60) DEFAULT '', " +
+                "link_tab VARCHAR(30) DEFAULT '', link_id VARCHAR(64) DEFAULT '', is_read INTEGER DEFAULT 0, " +
+                "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, " +
+                "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE);";
     }
 
     private void sembrarDatosInicialesSiVacio(Connection conn) throws SQLException {
@@ -1619,6 +1664,8 @@ public class GestorBaseDatos {
         int lim = Math.max(1, Math.min(limit, 24));
         List<Map<String, Object>> lista = new ArrayList<>();
         String sql = "SELECT pc.id, pc.title, pc.clip_url, pc.game_code, pc.created_at, " +
+                "COALESCE(pc.views_count, 0) AS views_count, COALESCE(pc.likes_count, 0) AS likes_count, " +
+                "(SELECT COUNT(*) FROM clip_comments cc WHERE cc.clip_id = pc.id) AS comments_count, " +
                 "u.username, u.avatar_url, COALESCE(g.name, pc.game_code) AS game_name " +
                 "FROM player_clips pc " +
                 "JOIN users u ON u.id = pc.user_id " +
@@ -1639,6 +1686,9 @@ public class GestorBaseDatos {
                     item.put("gameName", nullSafe(rs.getString("game_name")));
                     item.put("username", uname);
                     item.put("avatarUrl", (av != null && !av.isEmpty()) ? av : avatarPorDefecto(uname));
+                    item.put("viewsCount", rs.getInt("views_count"));
+                    item.put("likesCount", rs.getInt("likes_count"));
+                    item.put("commentsCount", rs.getInt("comments_count"));
                     item.put("createdAt", limpiarTimestamp(rs.getString("created_at")));
                     lista.add(item);
                 }
@@ -1964,6 +2014,15 @@ public class GestorBaseDatos {
         } catch (SQLException e) {
             throw new RuntimeException("Error guardando valoración por estrellas", e);
         }
+        crearNotificacion(
+            rated.getUsername(),
+            "RATING",
+            "@" + rater.getUsername() + " te valoró con " + stars + "★",
+            (comment != null && !comment.trim().isEmpty()) ? comment.trim() : "Nueva reseña en tu dossier público.",
+            rater.getUsername(),
+            "profile",
+            rated.getUsername()
+        );
         return buscarPerfilPorUsername(rated.getUsername());
     }
 
@@ -3599,6 +3658,17 @@ public class GestorBaseDatos {
         } catch (SQLException e) {
             throw new RuntimeException("Error actualizando seguimiento", e);
         }
+        if (nowFollowing) {
+            crearNotificacion(
+                target.getUsername(),
+                "FOLLOW",
+                "@" + follower.getUsername() + " comenzó a seguirte",
+                "Visita su perfil para devolverle el follow o invitarlo a escuadra.",
+                follower.getUsername(),
+                "profile",
+                follower.getUsername()
+            );
+        }
 
         Map<String, Object> updated = obtenerFollowsDetalle(target.getUsername(), follower.getUsername());
         if (updated == null) updated = new LinkedHashMap<>();
@@ -4107,7 +4177,9 @@ public class GestorBaseDatos {
 
     public List<Map<String, Object>> listarClipsPorUserId(String userId) {
         List<Map<String, Object>> out = new ArrayList<>();
-        String sql = "SELECT c.id, c.title, c.clip_url, c.game_code, COALESCE(g.name, c.game_code) AS game_name, c.created_at " +
+        String sql = "SELECT c.id, c.title, c.clip_url, c.game_code, COALESCE(g.name, c.game_code) AS game_name, " +
+                     "COALESCE(c.views_count, 0) AS views_count, COALESCE(c.likes_count, 0) AS likes_count, " +
+                     "(SELECT COUNT(*) FROM clip_comments cc WHERE cc.clip_id = c.id) AS comments_count, c.created_at " +
                      "FROM player_clips c LEFT JOIN games g ON LOWER(g.code) = LOWER(c.game_code) " +
                      "WHERE c.user_id = ? ORDER BY c.created_at DESC LIMIT 8";
         try (Connection conn = abrirConexion();
@@ -4121,6 +4193,9 @@ public class GestorBaseDatos {
                     row.put("clipUrl", rs.getString("clip_url"));
                     row.put("gameCode", rs.getString("game_code"));
                     row.put("gameName", rs.getString("game_name"));
+                    row.put("viewsCount", rs.getInt("views_count"));
+                    row.put("likesCount", rs.getInt("likes_count"));
+                    row.put("commentsCount", rs.getInt("comments_count"));
                     row.put("createdAt", limpiarTimestamp(rs.getString("created_at")));
                     out.add(row);
                 }
@@ -4323,6 +4398,300 @@ public class GestorBaseDatos {
         } catch (SQLException e) {
             return false;
         }
+    }
+
+    public synchronized void crearNotificacion(String targetUsername, String type, String title, String body,
+                                               String actorUsername, String linkTab, String linkId) {
+        if (targetUsername == null || targetUsername.trim().isEmpty()) return;
+        if (actorUsername != null && actorUsername.equalsIgnoreCase(targetUsername)) return;
+        Usuario target = buscarUsuarioPorUsername(targetUsername);
+        if (target == null) return;
+        String cleanTitle = title != null ? title.trim() : "Nueva alerta";
+        if (cleanTitle.length() > 135) cleanTitle = cleanTitle.substring(0, 135);
+        String cleanBody = body != null ? body.trim() : "";
+        if (cleanBody.length() > 250) cleanBody = cleanBody.substring(0, 250);
+        try (Connection conn = abrirConexion();
+             PreparedStatement ps = conn.prepareStatement(
+                     "INSERT INTO user_notifications (id, user_id, type, title, body, actor_username, link_tab, link_id, is_read) " +
+                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)")) {
+            ps.setString(1, "ntf-" + UUID.randomUUID().toString().substring(0, 10));
+            ps.setString(2, target.getId());
+            ps.setString(3, type != null ? type.trim().toUpperCase(Locale.ROOT) : "INFO");
+            ps.setString(4, cleanTitle);
+            ps.setString(5, cleanBody);
+            ps.setString(6, actorUsername != null ? actorUsername.trim() : "");
+            ps.setString(7, linkTab != null ? linkTab.trim() : "");
+            ps.setString(8, linkId != null ? linkId.trim() : "");
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            System.err.println("[DB] Error creando notificación: " + e.getMessage());
+        }
+    }
+
+    public Map<String, Object> listarNotificaciones(String username, int limit) {
+        Usuario u = buscarUsuarioPorUsername(username);
+        Map<String, Object> res = new LinkedHashMap<>();
+        List<Map<String, Object>> items = new ArrayList<>();
+        int unreadCount = 0;
+        if (u == null) {
+            res.put("unreadCount", 0);
+            res.put("items", items);
+            return res;
+        }
+        int lim = Math.max(1, Math.min(limit, 30));
+        try (Connection conn = abrirConexion()) {
+            try (PreparedStatement pc = conn.prepareStatement(
+                    "SELECT COUNT(*) FROM user_notifications WHERE user_id = ? AND is_read = 0")) {
+                pc.setString(1, u.getId());
+                try (ResultSet rs = pc.executeQuery()) {
+                    if (rs.next()) unreadCount = rs.getInt(1);
+                }
+            }
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "SELECT id, type, title, body, actor_username, link_tab, link_id, is_read, created_at " +
+                    "FROM user_notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT ?")) {
+                ps.setString(1, u.getId());
+                ps.setInt(2, lim);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        Map<String, Object> row = new LinkedHashMap<>();
+                        row.put("id", rs.getString("id"));
+                        row.put("type", nullSafe(rs.getString("type")));
+                        row.put("title", nullSafe(rs.getString("title")));
+                        row.put("body", nullSafe(rs.getString("body")));
+                        row.put("actorUsername", nullSafe(rs.getString("actor_username")));
+                        row.put("linkTab", nullSafe(rs.getString("link_tab")));
+                        row.put("linkId", nullSafe(rs.getString("link_id")));
+                        row.put("isRead", rs.getInt("is_read") == 1);
+                        row.put("createdAt", limpiarTimestamp(rs.getString("created_at")));
+                        items.add(row);
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("[DB] Error listando notificaciones: " + e.getMessage());
+        }
+        res.put("unreadCount", unreadCount);
+        res.put("items", items);
+        return res;
+    }
+
+    public synchronized boolean marcarNotificacionesLeidas(String username, String notificationId) {
+        Usuario u = buscarUsuarioPorUsername(username);
+        if (u == null) return false;
+        boolean markSingle = notificationId != null && !notificationId.trim().isEmpty();
+        String sql = markSingle
+                ? "UPDATE user_notifications SET is_read = 1 WHERE user_id = ? AND id = ?"
+                : "UPDATE user_notifications SET is_read = 1 WHERE user_id = ? AND is_read = 0";
+        try (Connection conn = abrirConexion();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, u.getId());
+            if (markSingle) ps.setString(2, notificationId.trim());
+            ps.executeUpdate();
+            return true;
+        } catch (SQLException e) {
+            return false;
+        }
+    }
+
+    public synchronized int registrarVistaClip(String clipId) {
+        if (clipId == null || clipId.trim().isEmpty()) return 0;
+        try (Connection conn = abrirConexion()) {
+            try (PreparedStatement upd = conn.prepareStatement(
+                    "UPDATE player_clips SET views_count = COALESCE(views_count, 0) + 1 WHERE id = ?")) {
+                upd.setString(1, clipId.trim());
+                upd.executeUpdate();
+            }
+            try (PreparedStatement sel = conn.prepareStatement(
+                    "SELECT COALESCE(views_count, 0) FROM player_clips WHERE id = ?")) {
+                sel.setString(1, clipId.trim());
+                try (ResultSet rs = sel.executeQuery()) {
+                    if (rs.next()) return rs.getInt(1);
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("[DB] Error registrando vista de clip: " + e.getMessage());
+        }
+        return 0;
+    }
+
+    public Map<String, Object> obtenerDetalleClip(String clipId, String viewerUsername) {
+        if (clipId == null || clipId.trim().isEmpty()) return null;
+        Usuario viewer = (viewerUsername != null && !viewerUsername.trim().isEmpty())
+                ? buscarUsuarioPorUsername(viewerUsername) : null;
+        String sql = "SELECT pc.id, pc.title, pc.clip_url, pc.game_code, pc.created_at, " +
+                     "COALESCE(pc.views_count, 0) AS views_count, COALESCE(pc.likes_count, 0) AS likes_count, " +
+                     "u.username, u.avatar_url, COALESCE(g.name, pc.game_code) AS game_name " +
+                     "FROM player_clips pc JOIN users u ON u.id = pc.user_id " +
+                     "LEFT JOIN games g ON LOWER(g.code) = LOWER(pc.game_code) WHERE pc.id = ?";
+        try (Connection conn = abrirConexion();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, clipId.trim());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) return null;
+                Map<String, Object> out = new LinkedHashMap<>();
+                String uname = rs.getString("username");
+                String av = rs.getString("avatar_url");
+                out.put("id", rs.getString("id"));
+                out.put("title", nullSafe(rs.getString("title")));
+                out.put("clipUrl", nullSafe(rs.getString("clip_url")));
+                out.put("gameCode", nullSafe(rs.getString("game_code")));
+                out.put("gameName", nullSafe(rs.getString("game_name")));
+                out.put("username", uname);
+                out.put("avatarUrl", (av != null && !av.isEmpty()) ? av : avatarPorDefecto(uname));
+                out.put("viewsCount", rs.getInt("views_count"));
+                out.put("likesCount", rs.getInt("likes_count"));
+                out.put("createdAt", limpiarTimestamp(rs.getString("created_at")));
+
+                boolean likedByMe = false;
+                if (viewer != null) {
+                    try (PreparedStatement pl = conn.prepareStatement(
+                            "SELECT 1 FROM clip_likes WHERE clip_id = ? AND user_id = ? LIMIT 1")) {
+                        pl.setString(1, clipId.trim());
+                        pl.setString(2, viewer.getId());
+                        try (ResultSet lrs = pl.executeQuery()) {
+                            likedByMe = lrs.next();
+                        }
+                    }
+                }
+                out.put("likedByMe", likedByMe);
+
+                List<Map<String, Object>> comments = new ArrayList<>();
+                try (PreparedStatement pc = conn.prepareStatement(
+                        "SELECT cc.id, cc.comment, cc.created_at, u.username, u.avatar_url " +
+                        "FROM clip_comments cc JOIN users u ON u.id = cc.user_id " +
+                        "WHERE cc.clip_id = ? ORDER BY cc.created_at DESC LIMIT 40")) {
+                    pc.setString(1, clipId.trim());
+                    try (ResultSet crs = pc.executeQuery()) {
+                        while (crs.next()) {
+                            Map<String, Object> c = new LinkedHashMap<>();
+                            String cu = crs.getString("username");
+                            String cav = crs.getString("avatar_url");
+                            c.put("id", crs.getString("id"));
+                            c.put("username", cu);
+                            c.put("avatarUrl", (cav != null && !cav.isEmpty()) ? cav : avatarPorDefecto(cu));
+                            c.put("comment", nullSafe(crs.getString("comment")));
+                            c.put("createdAt", limpiarTimestamp(crs.getString("created_at")));
+                            comments.add(c);
+                        }
+                    }
+                }
+                out.put("comments", comments);
+                return out;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Error cargando detalle de clip", e);
+        }
+    }
+
+    public synchronized Map<String, Object> alternarLikeClip(String clipId, String username) {
+        Usuario u = buscarUsuarioPorUsername(username);
+        if (u == null || clipId == null || clipId.trim().isEmpty()) return null;
+        String cid = clipId.trim();
+        String ownerUsername = null;
+        String clipTitle = "";
+        boolean nowLiked;
+        try (Connection conn = abrirConexion()) {
+            try (PreparedStatement po = conn.prepareStatement(
+                    "SELECT pc.title, u.username FROM player_clips pc JOIN users u ON u.id = pc.user_id WHERE pc.id = ?")) {
+                po.setString(1, cid);
+                try (ResultSet rs = po.executeQuery()) {
+                    if (!rs.next()) return null;
+                    clipTitle = nullSafe(rs.getString("title"));
+                    ownerUsername = rs.getString("username");
+                }
+            }
+            boolean exists = false;
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "SELECT 1 FROM clip_likes WHERE clip_id = ? AND user_id = ? LIMIT 1")) {
+                ps.setString(1, cid);
+                ps.setString(2, u.getId());
+                try (ResultSet rs = ps.executeQuery()) {
+                    exists = rs.next();
+                }
+            }
+            if (exists) {
+                try (PreparedStatement del = conn.prepareStatement(
+                        "DELETE FROM clip_likes WHERE clip_id = ? AND user_id = ?")) {
+                    del.setString(1, cid);
+                    del.setString(2, u.getId());
+                    del.executeUpdate();
+                }
+                nowLiked = false;
+            } else {
+                try (PreparedStatement ins = conn.prepareStatement(
+                        "INSERT INTO clip_likes (clip_id, user_id) VALUES (?, ?)")) {
+                    ins.setString(1, cid);
+                    ins.setString(2, u.getId());
+                    ins.executeUpdate();
+                }
+                nowLiked = true;
+            }
+            try (PreparedStatement upd = conn.prepareStatement(
+                    "UPDATE player_clips SET likes_count = (SELECT COUNT(*) FROM clip_likes WHERE clip_id = ?) WHERE id = ?")) {
+                upd.setString(1, cid);
+                upd.setString(2, cid);
+                upd.executeUpdate();
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Error actualizando like del clip", e);
+        }
+        if (nowLiked && ownerUsername != null) {
+            crearNotificacion(
+                ownerUsername,
+                "CLIP_LIKE",
+                "A @" + u.getUsername() + " le gustó tu highlight",
+                clipTitle,
+                u.getUsername(),
+                "clip",
+                cid
+            );
+        }
+        return obtenerDetalleClip(cid, username);
+    }
+
+    public synchronized Map<String, Object> agregarComentarioClip(String clipId, String username, String comment) {
+        Usuario u = buscarUsuarioPorUsername(username);
+        if (u == null || clipId == null || clipId.trim().isEmpty()) return null;
+        String clean = comment != null ? comment.trim() : "";
+        if (clean.isEmpty()) throw new IllegalArgumentException("Escribe un comentario antes de enviar.");
+        if (clean.length() > 280) clean = clean.substring(0, 280);
+        String cid = clipId.trim();
+        String ownerUsername = null;
+        String clipTitle = "";
+        try (Connection conn = abrirConexion()) {
+            try (PreparedStatement po = conn.prepareStatement(
+                    "SELECT pc.title, u.username FROM player_clips pc JOIN users u ON u.id = pc.user_id WHERE pc.id = ?")) {
+                po.setString(1, cid);
+                try (ResultSet rs = po.executeQuery()) {
+                    if (!rs.next()) return null;
+                    clipTitle = nullSafe(rs.getString("title"));
+                    ownerUsername = rs.getString("username");
+                }
+            }
+            try (PreparedStatement ins = conn.prepareStatement(
+                    "INSERT INTO clip_comments (id, clip_id, user_id, comment) VALUES (?, ?, ?, ?)")) {
+                ins.setString(1, "cmt-" + UUID.randomUUID().toString().substring(0, 10));
+                ins.setString(2, cid);
+                ins.setString(3, u.getId());
+                ins.setString(4, clean);
+                ins.executeUpdate();
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Error guardando comentario del clip", e);
+        }
+        if (ownerUsername != null) {
+            crearNotificacion(
+                ownerUsername,
+                "CLIP_COMMENT",
+                "@" + u.getUsername() + " comentó en \"" + clipTitle + "\"",
+                clean,
+                u.getUsername(),
+                "clip",
+                cid
+            );
+        }
+        return obtenerDetalleClip(cid, username);
     }
 
     private String limpiarTimestamp(String raw) {

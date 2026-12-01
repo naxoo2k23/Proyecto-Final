@@ -279,6 +279,8 @@ CREATE TABLE IF NOT EXISTS player_clips (
     title VARCHAR(120) NOT NULL,
     clip_url TEXT NOT NULL,
     game_code VARCHAR(40) NOT NULL DEFAULT 'valorant',
+    views_count INTEGER DEFAULT 0,
+    likes_count INTEGER DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
@@ -293,4 +295,41 @@ CREATE TABLE IF NOT EXISTS user_follows (
     FOREIGN KEY (followed_id) REFERENCES users(id) ON DELETE CASCADE,
     UNIQUE(follower_id, followed_id)
 );
+
+-- 20. LIKES Y COMENTARIOS EN CLIPS DE LA COMUNIDAD
+CREATE TABLE IF NOT EXISTS clip_likes (
+    clip_id VARCHAR(36) NOT NULL,
+    user_id VARCHAR(36) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (clip_id, user_id),
+    FOREIGN KEY (clip_id) REFERENCES player_clips(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS clip_comments (
+    id VARCHAR(36) PRIMARY KEY,
+    clip_id VARCHAR(36) NOT NULL,
+    user_id VARCHAR(36) NOT NULL,
+    comment VARCHAR(300) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (clip_id) REFERENCES player_clips(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- 21. CENTRO DE NOTIFICACIONES EN VIVO
+CREATE TABLE IF NOT EXISTS user_notifications (
+    id VARCHAR(36) PRIMARY KEY,
+    user_id VARCHAR(36) NOT NULL,
+    type VARCHAR(30) NOT NULL,
+    title VARCHAR(140) NOT NULL,
+    body VARCHAR(260) DEFAULT '',
+    actor_username VARCHAR(60) DEFAULT '',
+    link_tab VARCHAR(30) DEFAULT '',
+    link_id VARCHAR(64) DEFAULT '',
+    is_read INTEGER DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
 CREATE INDEX IF NOT EXISTS idx_clips_user ON player_clips(user_id);
+CREATE INDEX IF NOT EXISTS idx_clip_comments_clip ON clip_comments(clip_id);
+CREATE INDEX IF NOT EXISTS idx_notif_user ON user_notifications(user_id, is_read);

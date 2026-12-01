@@ -232,6 +232,7 @@ public class ServidorPlayMatch {
         servidor.createContext("/api/events", new ManejadorEventos());
         servidor.createContext("/api/games", new ManejadorJuegos(db));
         servidor.createContext("/api/users", new ManejadorUsuarios(db));
+        servidor.createContext("/api/notifications", new ManejadorNotificaciones(db));
         servidor.createContext("/api/players", new ManejadorJugadores(db));
         servidor.createContext("/api/recommendations", new ManejadorRecomendaciones(db));
         servidor.createContext("/api/auth", new ManejadorAutenticacion(db));
@@ -934,6 +935,42 @@ public class ServidorPlayMatch {
         }
     }
 
+    static class ManejadorNotificaciones implements HttpHandler {
+        private final GestorBaseDatos db;
+        public ManejadorNotificaciones(GestorBaseDatos db) { this.db = db; }
+
+        @Override
+        public void handle(HttpExchange exchange) throws IOException {
+            agregarCabecerasCors(exchange);
+            String metodo = exchange.getRequestMethod();
+            if ("OPTIONS".equalsIgnoreCase(metodo)) {
+                enviarRespuesta(exchange, 204, "");
+                return;
+            }
+            String ruta = exchange.getRequestURI().getPath();
+            try {
+                Usuario authUser = autenticarBearer(exchange, db);
+                if (authUser == null) {
+                    enviarError(exchange, 401, "Sesión requerida.");
+                    return;
+                }
+                if ("GET".equalsIgnoreCase(metodo)) {
+                    enviarRespuestaJson(exchange, 200, JsonUtils.toJson(db.listarNotificaciones(authUser.getUsername(), 25)));
+                    return;
+                }
+                if ("POST".equalsIgnoreCase(metodo) && ruta.endsWith("/read")) {
+                    Map<String, String> datos = JsonUtils.parseSimpleJsonObject(leerCuerpo(exchange));
+                    db.marcarNotificacionesLeidas(authUser.getUsername(), datos.get("id"));
+                    enviarRespuestaJson(exchange, 200, JsonUtils.toJson(db.listarNotificaciones(authUser.getUsername(), 25)));
+                    return;
+                }
+                enviarError(exchange, 405, "Método no permitido.");
+            } catch (Exception e) {
+                enviarError(exchange, 500, "Error en notificaciones: " + e.getMessage());
+            }
+        }
+    }
+
     static class ManejadorJugadores implements HttpHandler {
         private final GestorBaseDatos db;
         public ManejadorJugadores(GestorBaseDatos db) { this.db = db; }
@@ -948,7 +985,7 @@ public class ServidorPlayMatch {
                 enviarRespuesta(exchange, 204, "");
                 return;
             }
-            if (!"GET".equalsIgnoreCase(metodo) && autenticarBearer(exchange, db) == null) {
+            if (!"GET".equalsIgnoreCase(metodo) && !ruta.endsWith("/clips/view") && autenticarBearer(exchange, db) == null) {
                 enviarError(exchange, 401, "Sesión inválida o expirada. Inicia sesión nuevamente.");
                 return;
             }
@@ -959,6 +996,21 @@ public class ServidorPlayMatch {
                     if (ruta.endsWith("/clips/feed")) {
                         List<Map<String, Object>> feed = db.obtenerClipsComunidad(12);
                         enviarRespuestaJson(exchange, 200, JsonUtils.toJson(feed));
+                        return;
+                    }
+                    if (ruta.endsWith("/clips/detail")) {
+                        String clipId = params.get("id");
+                        String viewer = params.get("viewer");
+                        if (clipId == null || clipId.trim().isEmpty()) {
+                            enviarError(exchange, 400, "Falta parámetro id del clip.");
+                            return;
+                        }
+                        Map<String, Object> detail = db.obtenerDetalleClip(clipId, viewer);
+                        if (detail == null) {
+                            enviarError(exchange, 404, "Clip no encontrado.");
+                            return;
+                        }
+                        enviarRespuestaJson(exchange, 200, JsonUtils.toJson(detail));
                         return;
                     }
 
@@ -1063,6 +1115,50 @@ public class ServidorPlayMatch {
                     }
                     sb.append("]");
                     enviarRespuestaJson(exchange, 200, sb.toString());
+
+                } else if ("POST".equalsIgnoreCase(metodo) && ruta.endsWith("/clips/view")) {
+                    Map<String, String> datos = JsonUtils.parseSimpleJsonObject(leerCuerpo(exchange));
+                    String clipId = datos.get("clipId");
+                    if (clipId == null || clipId.trim().isEmpty()) {
+                        enviarError(exchange, 400, "Falta clipId.");
+                        return;
+                    }
+                    int views = db.registrarVistaClip(clipId);
+                    Map<String, Object> res = new LinkedHashMap<>();
+                    res.put("viewsCount", views);
+                    enviarRespuestaJson(exchange, 200, JsonUtils.toJson(res));
+
+                } else if ("POST".equalsIgnoreCase(metodo) && ruta.endsWith("/clips/like")) {
+                    Usuario authUser = autenticarBearer(exchange, db);
+                    if (authUser == null) {
+                        enviarError(exchange, 401, "Inicia sesión para dar like.");
+                        return;
+                    }
+                    Map<String, String> datos = JsonUtils.parseSimpleJsonObject(leerCuerpo(exchange));
+                    Map<String, Object> res = db.alternarLikeClip(datos.get("clipId"), authUser.getUsername());
+                    if (res == null) {
+                        enviarError(exchange, 404, "Clip no encontrado.");
+                        return;
+                    }
+                    enviarRespuestaJson(exchange, 200, JsonUtils.toJson(res));
+
+                } else if ("POST".equalsIgnoreCase(metodo) && ruta.endsWith("/clips/comment")) {
+                    Usuario authUser = autenticarBearer(exchange, db);
+                    if (authUser == null) {
+                        enviarError(exchange, 401, "Inicia sesión para comentar.");
+                        return;
+                    }
+                    Map<String, String> datos = JsonUtils.parseSimpleJsonObject(leerCuerpo(exchange));
+                    try {
+                        Map<String, Object> res = db.agregarComentarioClip(datos.get("clipId"), authUser.getUsername(), datos.get("comment"));
+                        if (res == null) {
+                            enviarError(exchange, 404, "Clip no encontrado.");
+                            return;
+                        }
+                        enviarRespuestaJson(exchange, 201, JsonUtils.toJson(res));
+                    } catch (IllegalArgumentException iae) {
+                        enviarError(exchange, 400, iae.getMessage());
+                    }
 
                 } else if ("POST".equalsIgnoreCase(metodo) && ruta.endsWith("/clips")) {
                     String cuerpo = leerCuerpo(exchange);
@@ -2127,7 +2223,7 @@ public class ServidorPlayMatch {
                 enviarRespuesta(exchange, 204, "");
                 return;
             }
-            if (!"GET".equalsIgnoreCase(metodo) && autenticarBearer(exchange, db) == null) {
+            if (!"GET".equalsIgnoreCase(metodo) && !ruta.endsWith("/clips/view") && autenticarBearer(exchange, db) == null) {
                 enviarError(exchange, 401, "Sesión inválida o expirada. Inicia sesión nuevamente.");
                 return;
             }
@@ -2229,7 +2325,7 @@ public class ServidorPlayMatch {
                 enviarRespuesta(exchange, 204, "");
                 return;
             }
-            if (!"GET".equalsIgnoreCase(metodo) && autenticarBearer(exchange, db) == null) {
+            if (!"GET".equalsIgnoreCase(metodo) && !ruta.endsWith("/clips/view") && autenticarBearer(exchange, db) == null) {
                 enviarError(exchange, 401, "Sesión inválida o expirada. Inicia sesión nuevamente.");
                 return;
             }

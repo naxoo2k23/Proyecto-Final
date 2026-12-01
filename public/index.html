@@ -180,7 +180,10 @@
             <div id="notifications-popover" class="notif-popover" style="display:none;">
               <div class="notif-popover-header">
                 <strong>Notificaciones en Vivo</strong>
-                <button type="button" id="btn-notif-close" class="btn-close" style="font-size:1.1rem;">&times;</button>
+                <div style="display:flex;align-items:center;gap:0.4rem;">
+                  <button type="button" id="btn-notif-mark-all" class="btn btn-secondary btn-sm" style="padding:0.18rem 0.5rem;font-size:0.68rem;">Marcar leídas</button>
+                  <button type="button" id="btn-notif-close" class="btn-close" style="font-size:1.1rem;">&times;</button>
+                </div>
               </div>
               <div id="notif-popover-list" class="notif-popover-list"></div>
               <div class="notif-popover-footer">
@@ -1446,6 +1449,41 @@
         </div>
         <button type="submit" class="btn btn-primary" style="width:100%;">Guardar Resultado y Avanzar Llave</button>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL: VISOR DE CLIP ESTILO MEDAL (VISTAS, LIKES Y COMENTARIOS) -->
+  <div id="clip-viewer-modal" class="modal-overlay">
+    <div class="modal-card clip-viewer-card">
+      <div class="modal-header">
+        <div style="display:flex;align-items:center;gap:0.65rem;min-width:0;">
+          <span id="clip-viewer-game-pill" class="community-clip-game-tag" style="position:static;">Valorant</span>
+          <h3 id="clip-viewer-title" style="margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Highlight</h3>
+        </div>
+        <button type="button" id="clip-viewer-close" class="btn-close">&times;</button>
+      </div>
+      <div class="clip-viewer-layout">
+        <div class="clip-viewer-stage" id="clip-viewer-stage"></div>
+        <div class="clip-viewer-sidebar">
+          <div class="clip-viewer-author-row">
+            <button type="button" id="clip-viewer-author-btn" class="community-clip-author">
+              <img id="clip-viewer-author-avatar" src="" alt="Autor">
+              <span id="clip-viewer-author-name">@jugador</span>
+            </button>
+            <span id="clip-viewer-date" style="font-size:0.7rem;color:var(--text-muted);"></span>
+          </div>
+          <div class="clip-viewer-stats-bar">
+            <span id="clip-viewer-views" class="clip-stat-chip">👁 0 vistas</span>
+            <button type="button" id="clip-viewer-like-btn" class="btn btn-secondary btn-sm clip-like-btn">❤️ 0</button>
+            <a id="clip-viewer-external-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="margin-left:auto;font-size:0.72rem;">Abrir enlace</a>
+          </div>
+          <div class="clip-comments-list" id="clip-viewer-comments"></div>
+          <form id="clip-viewer-comment-form" class="clip-comment-form">
+            <input type="text" id="clip-viewer-comment-input" class="form-control" maxlength="280" placeholder="Escribe un comentario sobre la jugada..." required>
+            <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+          </form>
+        </div>
+      </div>
     </div>
   </div>
 

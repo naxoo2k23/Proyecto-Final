@@ -223,6 +223,48 @@ const API = {
     return Array.isArray(data) ? data : [];
   },
 
+  async getClipDetail(clipId, viewer = '') {
+    const params = new URLSearchParams({ id: clipId });
+    if (viewer) params.append('viewer', viewer);
+    return this.requestJson(`/api/players/clips/detail?${params.toString()}`);
+  },
+
+  async recordClipView(clipId) {
+    return this.requestJson('/api/players/clips/view', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ clipId })
+    });
+  },
+
+  async toggleClipLike(clipId) {
+    return this.requestJson('/api/players/clips/like', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ clipId })
+    });
+  },
+
+  async addClipComment(clipId, comment) {
+    return this.requestJson('/api/players/clips/comment', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ clipId, comment })
+    });
+  },
+
+  async getNotifications() {
+    return this.requestJson('/api/notifications');
+  },
+
+  async markNotificationsRead(id = '') {
+    return this.requestJson('/api/notifications/read', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id })
+    });
+  },
+
   async addPlayerClip(username, title, clipUrl, game = 'valorant') {
     return this.requestJson('/api/players/clips', {
       method: 'POST',

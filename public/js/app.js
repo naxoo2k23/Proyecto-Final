@@ -53,6 +53,9 @@ const state = {
   typingTimers: {},
   dmTypingDebounce: null,
   matchesInvitesCache: [],
+  notificationsCache: [],
+  notificationsUnread: 0,
+  activeClipModalId: null,
   dossierUsername: null,
   dossierIsBlocked: false,
   previousTabBeforeProfile: 'lfg',
@@ -554,7 +557,22 @@ function setupNavigation() {
     }
     const isOpen = pop.style.display === 'block';
     pop.style.display = isOpen ? 'none' : 'block';
-    if (!isOpen) renderNotificationsPopover();
+    if (!isOpen) {
+      loadNotifications();
+      renderNotificationsPopover();
+    }
+  });
+  document.getElementById('btn-notif-mark-all')?.addEventListener('click', async () => {
+    if (!state.currentUser) return;
+    try {
+      const { ok, data } = await API.markNotificationsRead('');
+      if (ok && data) {
+        state.notificationsCache = Array.isArray(data.items) ? data.items : [];
+        state.notificationsUnread = Number(data.unreadCount || 0);
+        updateChatNavBadge();
+        renderNotificationsPopover();
+      }
+    } catch (e) {}
   });
   document.getElementById('btn-notif-close')?.addEventListener('click', () => {
     const pop = document.getElementById('notifications-popover');
@@ -1227,19 +1245,22 @@ async function loadCommunityClipsFeed() {
       const meta = extractClipMeta(cl.clipUrl);
       const avatar = cl.avatarUrl || defaultAvatarUrl(cl.username || 'player');
       const mediaHtml = meta.isLocalVideo
-        ? `<video src="${escapeHtml(cl.clipUrl)}" controls playsinline preload="metadata" class="community-clip-media"></video>`
-        : `<a href="${escapeHtml(cl.clipUrl)}" target="_blank" rel="noopener noreferrer" class="community-clip-link">
-             <img src="${escapeHtml(meta.thumbUrl || getGameCoverArtwork(cl.gameCode))}" alt="${escapeHtml(cl.title)}" class="community-clip-media">
-             <span class="medal-clip-play-mini">▶</span>
-           </a>`;
+        ? `<video src="${escapeHtml(cl.clipUrl)}" playsinline preload="metadata" class="community-clip-media"></video>`
+        : `<img src="${escapeHtml(meta.thumbUrl || getGameCoverArtwork(cl.gameCode))}" alt="${escapeHtml(cl.title)}" class="community-clip-media">
+           <span class="medal-clip-play-mini">▶</span>`;
       return `
         <article class="community-clip-card">
-          <div class="community-clip-thumb-wrap">
+          <div class="community-clip-thumb-wrap btn-open-clip-modal" data-clip-id="${escapeHtml(cl.id)}" style="cursor:pointer;">
             ${mediaHtml}
             <span class="community-clip-game-tag">${escapeHtml(cl.gameName || cl.gameCode || 'Clip')}</span>
           </div>
           <div class="community-clip-body">
-            <h4 class="community-clip-title" title="${escapeHtml(cl.title)}">${escapeHtml(cl.title)}</h4>
+            <h4 class="community-clip-title btn-open-clip-modal" data-clip-id="${escapeHtml(cl.id)}" style="cursor:pointer;" title="${escapeHtml(cl.title)}">${escapeHtml(cl.title)}</h4>
+            <div class="community-clip-stats-row">
+              <span>👁 ${Number(cl.viewsCount || 0)}</span>
+              <span>❤️ ${Number(cl.likesCount || 0)}</span>
+              <span>💬 ${Number(cl.commentsCount || 0)}</span>
+            </div>
             <div class="community-clip-footer">
               <button type="button" class="community-clip-author btn-open-clip-author" data-username="${escapeHtml(cl.username)}">
                 <img src="${escapeHtml(avatar)}" alt="@${escapeHtml(cl.username)}">
@@ -1251,6 +1272,9 @@ async function loadCommunityClipsFeed() {
         </article>
       `;
     }).join('');
+    grid.querySelectorAll('.btn-open-clip-modal').forEach(el => {
+      el.addEventListener('click', () => openClipViewerModal(el.dataset.clipId));
+    });
     grid.querySelectorAll('.btn-open-clip-author').forEach(btn => {
       btn.addEventListener('click', () => {
         if (typeof openPublicProfile === 'function' && btn.dataset.username) {
@@ -1580,7 +1604,35 @@ async function renderTournamentBracket(tournamentId) {
       `;
     }).join('');
 
+    let podiumHtml = '';
+    if (finalMatch && finalMatch.winner) {
+      const champion = finalMatch.winner;
+      const runnerUp = (finalMatch.team1 && finalMatch.team1 !== champion) ? finalMatch.team1 : (finalMatch.team2 || 'Subcampeón');
+      const semiMatches = totalR >= 2 ? (roundsMap.get(sortedKeys[sortedKeys.length - 2]) || []) : [];
+      const thirdCandidates = semiMatches
+        .map(sm => (sm.winner && sm.team1 && sm.team2) ? (sm.winner === sm.team1 ? sm.team2 : sm.team1) : '')
+        .filter(n => n && n !== 'BYE' && n !== 'Por definir');
+      const thirdPlace = thirdCandidates.length > 0 ? thirdCandidates.join(' / ') : 'Semifinalista';
+      podiumHtml = `
+        <div class="tournament-podium-banner">
+          <div class="podium-step podium-second">
+            <span class="podium-medal">🥈 2.º Lugar</span>
+            <strong>${escapeHtml(runnerUp)}</strong>
+          </div>
+          <div class="podium-step podium-first">
+            <span class="podium-medal">🏆 Campeón</span>
+            <strong>${escapeHtml(champion)}</strong>
+          </div>
+          <div class="podium-step podium-third">
+            <span class="podium-medal">🥉 3.º Lugar</span>
+            <strong>${escapeHtml(thirdPlace)}</strong>
+          </div>
+        </div>
+      `;
+    }
+
     bracketContainer.innerHTML = `
+      ${podiumHtml}
       <div class="bracket-container ${totalR >= 3 ? 'wide-bracket' : ''}">
         ${roundsHtml}
         <div class="bracket-round-column" style="max-width:200px;text-align:center;">
@@ -1755,7 +1807,7 @@ function updateChatNavBadge() {
   const unread = Number(state.friendsInbox?.totalUnread || 0);
   const reqs = Number(state.friendsInbox?.incomingRequests?.length ?? state.friendsInbox?.pendingIncomingCount ?? 0);
   const invites = Number(state.pendingInvitesCount || 0);
-  const totalBadge = unread + reqs + invites;
+  const totalBadge = unread + reqs + invites + Number(state.notificationsUnread || 0);
 
   const badgeEl = document.getElementById('badge-invites-count');
   if (badgeEl) badgeEl.innerText = totalBadge;
@@ -2500,10 +2552,11 @@ async function loadInvites() {
     const invites = await API.getMatchRequests(state.currentUser.username);
     state.matchesInvitesCache = Array.isArray(invites) ? invites : [];
     const pendingForMe = state.matchesInvitesCache.filter(i => i.receiver.toLowerCase() === state.currentUser.username.toLowerCase() && i.status === 'PENDING');
+  loadNotifications();
     state.pendingInvitesCount = pendingForMe.length;
     updateChatNavBadge();
     const unreadDmCount = Number(state.friendsInbox?.totalUnread || 0) + Number(state.friendsInbox?.pendingIncomingCount || 0);
-    const totalAlertCount = pendingForMe.length + unreadDmCount;
+    const totalAlertCount = pendingForMe.length + unreadDmCount + Number(state.notificationsUnread || 0);
     const topBtn = document.getElementById('topbar-invites-text');
     if (topBtn) topBtn.innerText = totalAlertCount > 0 ? `Notificaciones (${totalAlertCount})` : 'Notificaciones';
     const pop = document.getElementById('notifications-popover');
@@ -2551,6 +2604,20 @@ async function loadInvites() {
   } catch (err) {
     console.error('Error cargando invitaciones:', err);
   }
+}
+
+async function loadNotifications() {
+  if (!state.currentUser) return;
+  try {
+    const { ok, data } = await API.getNotifications();
+    if (ok && data) {
+      state.notificationsCache = Array.isArray(data.items) ? data.items : [];
+      state.notificationsUnread = Number(data.unreadCount || 0);
+      updateChatNavBadge();
+      const pop = document.getElementById('notifications-popover');
+      if (pop && pop.style.display === 'block') renderNotificationsPopover();
+    }
+  } catch (e) {}
 }
 
 function renderNotificationsPopover() {
@@ -2611,6 +2678,19 @@ function renderNotificationsPopover() {
     `);
   });
 
+  (state.notificationsCache || []).forEach(n => {
+    const unreadCls = n.isRead ? '' : ' unread';
+    items.push(`
+      <div class="notif-popover-item${unreadCls} btn-notif-persistent" data-id="${escapeHtml(n.id)}" data-tab="${escapeHtml(n.linkTab || '')}" data-link-id="${escapeHtml(n.linkId || '')}" style="cursor:pointer;">
+        <div class="notif-popover-item-title" style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;">
+          <span>${escapeHtml(n.title)}</span>
+          ${!n.isRead ? '<span class="notif-unread-dot"></span>' : ''}
+        </div>
+        ${n.body ? `<div class="notif-popover-item-sub">${escapeHtml(n.body)}</div>` : ''}
+      </div>
+    `);
+  });
+
   if (items.length === 0) {
     listEl.innerHTML = '<div style="padding:1.25rem;text-align:center;font-size:0.8rem;color:var(--text-muted);">Estás al día · No tienes alertas pendientes.</div>';
     return;
@@ -2647,7 +2727,175 @@ function renderNotificationsPopover() {
       }
     });
   });
+  listEl.querySelectorAll('.btn-notif-persistent').forEach(el => {
+    el.addEventListener('click', async () => {
+      const nid = el.dataset.id;
+      const tab = el.dataset.tab;
+      const lid = el.dataset.linkId;
+      if (pop) pop.style.display = 'none';
+      if (nid) {
+        API.markNotificationsRead(nid).then(({ ok, data }) => {
+          if (ok && data) {
+            state.notificationsCache = Array.isArray(data.items) ? data.items : [];
+            state.notificationsUnread = Number(data.unreadCount || 0);
+            updateChatNavBadge();
+          }
+        }).catch(() => {});
+      }
+      if (tab === 'clip' && lid) {
+        openClipViewerModal(lid);
+      } else if (tab === 'profile' && lid && typeof openPublicProfile === 'function') {
+        openPublicProfile(lid);
+      }
+    });
+  });
 }
+
+async function openClipViewerModal(clipId) {
+  if (!clipId) return;
+  const modal = document.getElementById('clip-viewer-modal');
+  if (!modal) return;
+  state.activeClipModalId = clipId;
+  modal.style.display = 'flex';
+  const stage = document.getElementById('clip-viewer-stage');
+  if (stage) stage.innerHTML = '<div style="padding:3rem;text-align:center;color:var(--text-secondary);">Cargando highlight...</div>';
+
+  try {
+    API.recordClipView(clipId).catch(() => {});
+    const viewer = state.currentUser?.username || '';
+    const { ok, data } = await API.getClipDetail(clipId, viewer);
+    if (!ok || !data) {
+      if (stage) stage.innerHTML = '<div style="padding:3rem;text-align:center;color:var(--text-muted);">No se pudo cargar este highlight.</div>';
+      return;
+    }
+    renderClipViewerModal(data);
+  } catch (err) {
+    if (stage) stage.innerHTML = '<div style="padding:3rem;text-align:center;color:var(--text-muted);">Error al conectar con el servidor.</div>';
+  }
+}
+
+function renderClipViewerModal(clip) {
+  if (!clip) return;
+  const titleEl = document.getElementById('clip-viewer-title');
+  const gameEl = document.getElementById('clip-viewer-game-pill');
+  const stage = document.getElementById('clip-viewer-stage');
+  const avEl = document.getElementById('clip-viewer-author-avatar');
+  const nameEl = document.getElementById('clip-viewer-author-name');
+  const authorBtn = document.getElementById('clip-viewer-author-btn');
+  const dateEl = document.getElementById('clip-viewer-date');
+  const viewsEl = document.getElementById('clip-viewer-views');
+  const likeBtn = document.getElementById('clip-viewer-like-btn');
+  const extLink = document.getElementById('clip-viewer-external-link');
+  const commentsEl = document.getElementById('clip-viewer-comments');
+
+  if (titleEl) titleEl.innerText = clip.title || 'Highlight';
+  if (gameEl) gameEl.innerText = clip.gameName || clip.gameCode || 'Clip';
+  if (avEl) avEl.src = clip.avatarUrl || defaultAvatarUrl(clip.username || 'player');
+  if (nameEl) nameEl.innerText = `@${clip.username || 'jugador'}`;
+  if (authorBtn) authorBtn.dataset.username = clip.username || '';
+  if (dateEl) dateEl.innerText = (clip.createdAt || '').slice(0, 10);
+  if (viewsEl) viewsEl.innerText = `👁 ${Number(clip.viewsCount || 0)} vistas`;
+  if (extLink) extLink.href = clip.clipUrl || '#';
+  if (likeBtn) {
+    likeBtn.classList.toggle('liked', Boolean(clip.likedByMe));
+    likeBtn.innerText = `${clip.likedByMe ? '❤️' : '🤍'} ${Number(clip.likesCount || 0)}`;
+  }
+
+  if (stage) {
+    const meta = extractClipMeta(clip.clipUrl);
+    if (meta.isLocalVideo) {
+      stage.innerHTML = `<video src="${escapeHtml(clip.clipUrl)}" controls autoplay playsinline class="clip-viewer-video"></video>`;
+    } else if (meta.embedUrl) {
+      stage.innerHTML = `<iframe src="${escapeHtml(meta.embedUrl)}" class="clip-viewer-video" allowfullscreen allow="autoplay; encrypted-media"></iframe>`;
+    } else {
+      const thumb = meta.thumbUrl || getGameCoverArtwork(clip.gameCode);
+      stage.innerHTML = `
+        <a href="${escapeHtml(clip.clipUrl)}" target="_blank" rel="noopener noreferrer" class="clip-viewer-fallback-link">
+          <img src="${escapeHtml(thumb)}" alt="${escapeHtml(clip.title)}" class="clip-viewer-video" style="object-fit:cover;">
+          <span class="medal-play-circle">▶</span>
+        </a>
+      `;
+    }
+  }
+
+  if (commentsEl) {
+    const comments = Array.isArray(clip.comments) ? clip.comments : [];
+    if (comments.length === 0) {
+      commentsEl.innerHTML = '<div style="font-size:0.78rem;color:var(--text-muted);text-align:center;padding:1.25rem 0;">Sé el primero en comentar esta jugada.</div>';
+    } else {
+      commentsEl.innerHTML = comments.map(c => `
+        <div class="clip-comment-item">
+          <img src="${escapeHtml(c.avatarUrl || defaultAvatarUrl(c.username))}" alt="@${escapeHtml(c.username)}">
+          <div class="clip-comment-bubble">
+            <div class="clip-comment-head">
+              <strong>@${escapeHtml(c.username)}</strong>
+              <span>${escapeHtml((c.createdAt || '').slice(0, 16))}</span>
+            </div>
+            <p>${escapeHtml(c.comment)}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+  }
+}
+
+document.getElementById('clip-viewer-close')?.addEventListener('click', () => {
+  const modal = document.getElementById('clip-viewer-modal');
+  const stage = document.getElementById('clip-viewer-stage');
+  if (stage) stage.innerHTML = '';
+  if (modal) modal.style.display = 'none';
+  state.activeClipModalId = null;
+});
+
+document.getElementById('clip-viewer-author-btn')?.addEventListener('click', () => {
+  const uname = document.getElementById('clip-viewer-author-btn')?.dataset.username;
+  const modal = document.getElementById('clip-viewer-modal');
+  const stage = document.getElementById('clip-viewer-stage');
+  if (stage) stage.innerHTML = '';
+  if (modal) modal.style.display = 'none';
+  if (uname && typeof openPublicProfile === 'function') openPublicProfile(uname);
+});
+
+document.getElementById('clip-viewer-like-btn')?.addEventListener('click', async () => {
+  if (!state.activeClipModalId) return;
+  if (!state.currentUser) {
+    showToast('Inicia sesión para dar like.', true);
+    return;
+  }
+  try {
+    const { ok, data } = await API.toggleClipLike(state.activeClipModalId);
+    if (ok && data) {
+      renderClipViewerModal(data);
+      loadCommunityClipsFeed();
+    }
+  } catch (e) {
+    showToast('No se pudo registrar el like.', true);
+  }
+});
+
+document.getElementById('clip-viewer-comment-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!state.activeClipModalId) return;
+  if (!state.currentUser) {
+    showToast('Inicia sesión para comentar.', true);
+    return;
+  }
+  const inp = document.getElementById('clip-viewer-comment-input');
+  const text = inp ? inp.value.trim() : '';
+  if (!text) return;
+  try {
+    const { ok, data } = await API.addClipComment(state.activeClipModalId, text);
+    if (!ok) {
+      showToast((data && data.error) || 'No se pudo enviar el comentario.', true);
+      return;
+    }
+    if (inp) inp.value = '';
+    renderClipViewerModal(data);
+    loadCommunityClipsFeed();
+  } catch (err) {
+    showToast('Error al enviar el comentario.', true);
+  }
+});
 
 // =========================================================================
 // 6. PERFIL DE USUARIO Y CUENTA REGISTRADA
@@ -3171,11 +3419,11 @@ function renderProfileAnalyticsAndClips(stats, options = {}) {
       clipsWrap.innerHTML = clips.map(cl => {
         const meta = extractClipMeta(cl.clipUrl);
         const previewHtml = meta.isLocalVideo
-          ? `<video src="${escapeHtml(cl.clipUrl)}" controls playsinline preload="metadata" class="medal-clip-thumb"></video>`
-          : `<a href="${escapeHtml(cl.clipUrl)}" target="_blank" rel="noopener noreferrer" class="medal-clip-link">
+          ? `<video src="${escapeHtml(cl.clipUrl)}" playsinline preload="metadata" class="medal-clip-thumb btn-open-profile-clip" data-clip-id="${escapeHtml(cl.id)}" style="cursor:pointer;"></video>`
+          : `<div class="medal-clip-link btn-open-profile-clip" data-clip-id="${escapeHtml(cl.id)}" style="cursor:pointer;">
                <img src="${escapeHtml(meta.thumbUrl || getGameCoverArtwork(cl.gameCode))}" alt="${escapeHtml(cl.title)}" class="medal-clip-thumb">
                <span class="medal-clip-play-mini">▶</span>
-             </a>`;
+             </div>`;
         return `
           <div class="medal-clip-card">
             <div class="medal-clip-media-wrap">
@@ -3184,12 +3432,15 @@ function renderProfileAnalyticsAndClips(stats, options = {}) {
               ${!isReadOnly ? `<button type="button" class="medal-clip-del btn-del-clip" data-cid="${escapeHtml(cl.id)}" title="Eliminar clip">&times;</button>` : ''}
             </div>
             <div class="medal-clip-meta">
-              <strong title="${escapeHtml(cl.title)}">${escapeHtml(cl.title)}</strong>
-              <span>${escapeHtml(meta.platform)}</span>
+              <strong title="${escapeHtml(cl.title)}" class="btn-open-profile-clip" data-clip-id="${escapeHtml(cl.id)}" style="cursor:pointer;">${escapeHtml(cl.title)}</strong>
+              <span>👁 ${Number(cl.viewsCount || 0)} · ❤️ ${Number(cl.likesCount || 0)}</span>
             </div>
           </div>
         `;
       }).join('');
+      clipsWrap.querySelectorAll('.btn-open-profile-clip').forEach(el => {
+        el.addEventListener('click', () => openClipViewerModal(el.dataset.clipId));
+      });
       if (!isReadOnly) {
         clipsWrap.querySelectorAll('.btn-del-clip').forEach(btn => {
           btn.addEventListener('click', async () => {
