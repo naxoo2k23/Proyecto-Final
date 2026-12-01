@@ -4041,12 +4041,12 @@ function initHeroHighlightsPlaylist() {
   const video = document.getElementById('hero-games-video');
   if (!video) return;
   const playlist = [
-    'assets/video/clip-aim.mp4',
+    'assets/video/pro-esports-main.mp4',
+    'assets/video/pro-esports-stage.mp4',
     'assets/video/match-val-cs2.mp4',
     'assets/video/match-lol.mp4',
     'assets/video/clip-comp.mp4',
     'assets/video/match-fn.mp4',
-    'assets/video/clip-squad.mp4',
     'assets/video/clip-win.mp4'
   ];
   let idx = 0;
