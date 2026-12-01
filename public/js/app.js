@@ -2673,6 +2673,7 @@ function renderProfileIdentityBadges(profile = null, options = {}) {
   if (prevImg) prevImg.src = avatarSrc;
   const nameEl = document.getElementById('prof-avatar-username');
   if (nameEl) nameEl.innerText = `@${uname}`;
+  refreshProfileFollowStats(uname, isVisitor);
   if (!isVisitor) {
     const urlInp = document.getElementById('prof-avatar-url');
     if (urlInp && !avatarSrc.startsWith('data:image/')) {
@@ -2990,6 +2991,8 @@ function renderProfileAnalyticsAndClips(stats, options = {}) {
   const clipsWrap = document.getElementById('prof-clips-list');
   if (clipsWrap) {
     const clips = Array.isArray(stats.clips) ? stats.clips : [];
+    const hlCounter = document.getElementById('prof-highlights-count');
+    if (hlCounter) hlCounter.innerText = String(clips.length);
     if (clips.length === 0) {
       clipsWrap.innerHTML = isReadOnly
         ? '<div style="font-size:0.78rem;color:var(--text-muted);">Este jugador aún no ha subido clips o highlights.</div>'
@@ -3158,11 +3161,109 @@ function switchProfileSubtab(tabKey) {
   });
 }
 
+let currentProfileFollowCache = null;
+
+async function refreshProfileFollowStats(targetUsername, isVisitor) {
+  if (!targetUsername) return;
+  const followBtn = document.getElementById('btn-profile-follow-toggle');
+  if (followBtn) {
+    const isSelf = state.currentUser && state.currentUser.username.toLowerCase() === targetUsername.toLowerCase();
+    followBtn.style.display = (isVisitor && !isSelf) ? 'inline-flex' : 'none';
+    followBtn.dataset.target = targetUsername;
+  }
+  try {
+    const viewer = state.currentUser ? state.currentUser.username : '';
+    const data = await API.getUserFollows(targetUsername, viewer);
+    if (!data) return;
+    currentProfileFollowCache = data;
+    const fEl = document.getElementById('prof-followers-count');
+    const gEl = document.getElementById('prof-following-count');
+    if (fEl) fEl.innerText = String(data.followersCount ?? 0);
+    if (gEl) gEl.innerText = String(data.followingCount ?? 0);
+    if (followBtn) {
+      const following = Boolean(data.isFollowing);
+      followBtn.innerText = following ? 'Siguiendo ✓' : '+ Seguir';
+      followBtn.classList.toggle('btn-primary', !following);
+      followBtn.classList.toggle('btn-secondary', following);
+    }
+  } catch (e) {}
+}
+
+function openFollowsListModal(mode) {
+  const modal = document.getElementById('modal-follows-list');
+  const titleEl = document.getElementById('follows-modal-title');
+  const bodyEl = document.getElementById('follows-modal-body');
+  if (!modal || !bodyEl || !currentProfileFollowCache) return;
+
+  const isFollowers = mode === 'followers';
+  const list = isFollowers ? (currentProfileFollowCache.followers || []) : (currentProfileFollowCache.following || []);
+  if (titleEl) {
+    titleEl.innerText = `${isFollowers ? 'Seguidores' : 'Seguidos'} (${list.length})`;
+  }
+  if (list.length === 0) {
+    bodyEl.innerHTML = `<div style="text-align:center;padding:1.5rem;color:var(--text-muted);font-size:0.86rem;">${isFollowers ? 'Aún no tiene seguidores.' : 'Aún no sigue a ningún jugador.'}</div>`;
+  } else {
+    bodyEl.innerHTML = list.map(u => `
+      <div class="follow-list-row" data-follow-user="${escapeHtml(u.username)}" style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;padding:0.6rem 0.75rem;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);cursor:pointer;">
+        <div style="display:flex;align-items:center;gap:0.65rem;min-width:0;">
+          <img src="${escapeHtml(u.avatarUrl)}" alt="${escapeHtml(u.username)}" style="width:38px;height:38px;border-radius:50%;object-fit:cover;border:1.5px solid rgba(244,63,94,0.45);">
+          <div style="min-width:0;">
+            <strong style="color:#fff;font-size:0.88rem;display:block;">@${escapeHtml(u.username)}</strong>
+            <span style="color:var(--text-muted);font-size:0.74rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px;">${escapeHtml(u.bio || 'Jugador en ENFA PLAY')}</span>
+          </div>
+        </div>
+        <span class="status-pill verified" style="font-size:0.7rem;">★ ${Number(u.starRating || 4.8).toFixed(1)}</span>
+      </div>
+    `).join('');
+    bodyEl.querySelectorAll('.follow-list-row').forEach(row => {
+      row.addEventListener('click', () => {
+        modal.classList.remove('active');
+        openPublicProfile(row.dataset.followUser);
+      });
+    });
+  }
+  modal.classList.add('active');
+}
+
 function setupProfileSubtabs() {
   document.querySelectorAll('#profile-subtabs .profile-subtab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       switchProfileSubtab(btn.dataset.ptab);
     });
+  });
+
+  document.getElementById('btn-stat-followers')?.addEventListener('click', () => openFollowsListModal('followers'));
+  document.getElementById('btn-stat-following')?.addEventListener('click', () => openFollowsListModal('following'));
+  document.getElementById('follows-modal-close')?.addEventListener('click', () => {
+    document.getElementById('modal-follows-list')?.classList.remove('active');
+  });
+
+  document.getElementById('btn-profile-follow-toggle')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    const target = btn.dataset.target;
+    if (!target || !state.currentUser) return;
+    btn.disabled = true;
+    try {
+      const { ok, data } = await API.toggleFollowUser(target);
+      if (!ok) {
+        showToast((data && data.error) || 'No se pudo actualizar el seguimiento.', true);
+        return;
+      }
+      currentProfileFollowCache = data;
+      const fEl = document.getElementById('prof-followers-count');
+      const gEl = document.getElementById('prof-following-count');
+      if (fEl) fEl.innerText = String(data.followersCount ?? 0);
+      if (gEl) gEl.innerText = String(data.followingCount ?? 0);
+      const following = Boolean(data.following);
+      btn.innerText = following ? 'Siguiendo ✓' : '+ Seguir';
+      btn.classList.toggle('btn-primary', !following);
+      btn.classList.toggle('btn-secondary', following);
+      showToast(following ? `Ahora sigues a @${target}.` : `Dejaste de seguir a @${target}.`);
+    } catch (err) {
+      showToast('Error de conexión al seguir usuario.', true);
+    } finally {
+      btn.disabled = false;
+    }
   });
 }
 

@@ -568,6 +568,21 @@
                     <span id="prof-pass-title-pill" class="title-pill" style="display:none;"></span>
                   </div>
                   <p id="prof-pass-sub" class="profile-pass-sub">Configura tu rol, rango y región competitiva</p>
+                  <div class="profile-ig-stats-row" id="profile-ig-stats-row">
+                    <button type="button" class="ig-stat-pill" id="btn-stat-followers">
+                      <strong id="prof-followers-count">0</strong>
+                      <span>Seguidores</span>
+                    </button>
+                    <button type="button" class="ig-stat-pill" id="btn-stat-following">
+                      <strong id="prof-following-count">0</strong>
+                      <span>Seguidos</span>
+                    </button>
+                    <div class="ig-stat-pill static">
+                      <strong id="prof-highlights-count">0</strong>
+                      <span>Highlights</span>
+                    </div>
+                    <button type="button" id="btn-profile-follow-toggle" class="btn btn-primary btn-sm" style="display:none;margin-left:0.35rem;">+ Seguir</button>
+                  </div>
                   <div class="profile-status-badges">
                     <span id="prof-phone-badge" class="status-pill pending">Teléfono sin verificar</span>
                     <span id="prof-discord-badge" class="status-pill offline">Discord sin conectar</span>
@@ -1375,6 +1390,17 @@
         </div>
         <button type="submit" class="btn btn-primary" style="width:100%;">Guardar Resultado y Avanzar Llave</button>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL: SEGUIDORES Y SEGUIDOS (ESTILO IG) -->
+  <div id="modal-follows-list" class="modal-overlay">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="modal-header">
+        <h3 id="follows-modal-title">Seguidores</h3>
+        <button type="button" id="follows-modal-close" class="btn-close">&times;</button>
+      </div>
+      <div id="follows-modal-body" style="max-height:380px;overflow-y:auto;display:flex;flex-direction:column;gap:0.65rem;"></div>
     </div>
   </div>
 

@@ -514,5 +514,19 @@ const API = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username })
     });
+  },
+
+  async getUserFollows(username, viewer = '') {
+    const q = `username=${encodeURIComponent(username)}&viewer=${encodeURIComponent(viewer || '')}`;
+    const { ok, data } = await this.requestJson(`/api/users/follows?${q}`);
+    return ok ? data : null;
+  },
+
+  async toggleFollowUser(targetUsername) {
+    return this.requestJson('/api/users/follow', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ targetUsername })
+    });
   }
 };

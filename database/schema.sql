@@ -280,4 +280,15 @@ CREATE TABLE IF NOT EXISTS player_clips (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
+
+-- 19. TABLA DE SEGUIDORES Y SEGUIDOS (ESTILO IG)
+CREATE TABLE IF NOT EXISTS user_follows (
+    id VARCHAR(36) PRIMARY KEY,
+    follower_id VARCHAR(36) NOT NULL,
+    followed_id VARCHAR(36) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (follower_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (followed_id) REFERENCES users(id) ON DELETE CASCADE,
+    UNIQUE(follower_id, followed_id)
+);
 CREATE INDEX IF NOT EXISTS idx_clips_user ON player_clips(user_id);

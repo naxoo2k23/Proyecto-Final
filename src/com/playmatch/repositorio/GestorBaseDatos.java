@@ -315,6 +315,14 @@ public class GestorBaseDatos {
                            "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, " +
                            "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE);");
             }
+            if (!existeTablaSql(conn, "user_follows")) {
+                st.execute("CREATE TABLE IF NOT EXISTS user_follows (" +
+                           "id VARCHAR(36) PRIMARY KEY, follower_id VARCHAR(36) NOT NULL, followed_id VARCHAR(36) NOT NULL, " +
+                           "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, " +
+                           "FOREIGN KEY (follower_id) REFERENCES users(id) ON DELETE CASCADE, " +
+                           "FOREIGN KEY (followed_id) REFERENCES users(id) ON DELETE CASCADE, " +
+                           "UNIQUE(follower_id, followed_id));");
+            }
             st.execute("UPDATE player_profiles SET equipped_title = 'Héroe de Internet' WHERE equipped_title = 'Jugador Activo';");
             // Migrar avatares robots antiguos al nuevo avatar SVG propio /api/avatar
             try (PreparedStatement pu = conn.prepareStatement("SELECT id, username FROM users WHERE avatar_url IS NULL OR avatar_url = '' OR avatar_url LIKE '%dicebear.com/7.x/bottts%'");
@@ -539,7 +547,13 @@ public class GestorBaseDatos {
                 "CREATE TABLE IF NOT EXISTS player_clips (" +
                 "id VARCHAR(36) PRIMARY KEY, user_id VARCHAR(36) NOT NULL, title VARCHAR(120) NOT NULL, " +
                 "clip_url TEXT NOT NULL, game_code VARCHAR(40) NOT NULL DEFAULT 'valorant', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, " +
-                "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE);";
+                "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE);" +
+                "CREATE TABLE IF NOT EXISTS user_follows (" +
+                "id VARCHAR(36) PRIMARY KEY, follower_id VARCHAR(36) NOT NULL, followed_id VARCHAR(36) NOT NULL, " +
+                "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, " +
+                "FOREIGN KEY (follower_id) REFERENCES users(id) ON DELETE CASCADE, " +
+                "FOREIGN KEY (followed_id) REFERENCES users(id) ON DELETE CASCADE, " +
+                "UNIQUE(follower_id, followed_id));";
     }
 
     private void sembrarDatosInicialesSiVacio(Connection conn) throws SQLException {
@@ -3405,6 +3419,135 @@ public class GestorBaseDatos {
         }
     }
 
+    public Map<String, Object> obtenerFollowsDetalle(String targetUsername, String viewerUsername) {
+        Usuario target = buscarUsuarioPorUsername(targetUsername);
+        if (target == null) return null;
+        Usuario viewer = (viewerUsername != null && !viewerUsername.trim().isEmpty())
+                ? buscarUsuarioPorUsername(viewerUsername) : null;
+
+        int followersCount = 0;
+        int followingCount = 0;
+        boolean isFollowing = false;
+        List<Map<String, Object>> followers = new ArrayList<>();
+        List<Map<String, Object>> following = new ArrayList<>();
+
+        try (Connection conn = abrirConexion()) {
+            String sqlFollowers = "SELECT u.username, u.avatar_url, COALESCE(pp.bio, '') AS bio, COALESCE(pp.star_rating, 4.8) AS star_rating " +
+                    "FROM user_follows uf JOIN users u ON u.id = uf.follower_id " +
+                    "LEFT JOIN player_profiles pp ON pp.user_id = u.id " +
+                    "WHERE uf.followed_id = ? ORDER BY uf.created_at DESC LIMIT 100";
+            try (PreparedStatement ps = conn.prepareStatement(sqlFollowers)) {
+                ps.setString(1, target.getId());
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        Map<String, Object> row = new LinkedHashMap<>();
+                        String uname = rs.getString("username");
+                        String av = rs.getString("avatar_url");
+                        row.put("username", uname);
+                        row.put("avatarUrl", (av != null && !av.isEmpty()) ? av : avatarPorDefecto(uname));
+                        row.put("bio", nullSafe(rs.getString("bio")));
+                        row.put("starRating", Math.round(rs.getDouble("star_rating") * 10.0) / 10.0);
+                        followers.add(row);
+                    }
+                }
+            }
+            followersCount = followers.size();
+
+            String sqlFollowing = "SELECT u.username, u.avatar_url, COALESCE(pp.bio, '') AS bio, COALESCE(pp.star_rating, 4.8) AS star_rating " +
+                    "FROM user_follows uf JOIN users u ON u.id = uf.followed_id " +
+                    "LEFT JOIN player_profiles pp ON pp.user_id = u.id " +
+                    "WHERE uf.follower_id = ? ORDER BY uf.created_at DESC LIMIT 100";
+            try (PreparedStatement ps = conn.prepareStatement(sqlFollowing)) {
+                ps.setString(1, target.getId());
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        Map<String, Object> row = new LinkedHashMap<>();
+                        String uname = rs.getString("username");
+                        String av = rs.getString("avatar_url");
+                        row.put("username", uname);
+                        row.put("avatarUrl", (av != null && !av.isEmpty()) ? av : avatarPorDefecto(uname));
+                        row.put("bio", nullSafe(rs.getString("bio")));
+                        row.put("starRating", Math.round(rs.getDouble("star_rating") * 10.0) / 10.0);
+                        following.add(row);
+                    }
+                }
+            }
+            followingCount = following.size();
+
+            if (viewer != null && !viewer.getId().equals(target.getId())) {
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "SELECT 1 FROM user_follows WHERE follower_id = ? AND followed_id = ? LIMIT 1")) {
+                    ps.setString(1, viewer.getId());
+                    ps.setString(2, target.getId());
+                    try (ResultSet rs = ps.executeQuery()) {
+                        isFollowing = rs.next();
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Error consultando seguidores y seguidos", e);
+        }
+
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("username", target.getUsername());
+        res.put("followersCount", followersCount);
+        res.put("followingCount", followingCount);
+        res.put("isFollowing", isFollowing);
+        res.put("followers", followers);
+        res.put("following", following);
+        return res;
+    }
+
+    public synchronized Map<String, Object> toggleFollow(String followerUsername, String targetUsername) {
+        Usuario follower = buscarUsuarioPorUsername(followerUsername);
+        Usuario target = buscarUsuarioPorUsername(targetUsername);
+        if (follower == null || target == null) return null;
+        if (follower.getId().equals(target.getId())) {
+            throw new IllegalArgumentException("No puedes seguirte a ti mismo.");
+        }
+
+        boolean nowFollowing;
+        try (Connection conn = abrirConexion()) {
+            if (estanBloqueados(conn, follower.getId(), target.getId())) {
+                throw new SecurityException("No puedes seguir a este usuario porque existe un bloqueo activo.");
+            }
+            boolean exists = false;
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "SELECT 1 FROM user_follows WHERE follower_id = ? AND followed_id = ? LIMIT 1")) {
+                ps.setString(1, follower.getId());
+                ps.setString(2, target.getId());
+                try (ResultSet rs = ps.executeQuery()) {
+                    exists = rs.next();
+                }
+            }
+            if (exists) {
+                try (PreparedStatement del = conn.prepareStatement(
+                        "DELETE FROM user_follows WHERE follower_id = ? AND followed_id = ?")) {
+                    del.setString(1, follower.getId());
+                    del.setString(2, target.getId());
+                    del.executeUpdate();
+                }
+                nowFollowing = false;
+            } else {
+                try (PreparedStatement ins = conn.prepareStatement(
+                        "INSERT INTO user_follows (id, follower_id, followed_id) VALUES (?, ?, ?)")) {
+                    ins.setString(1, UUID.randomUUID().toString());
+                    ins.setString(2, follower.getId());
+                    ins.setString(3, target.getId());
+                    ins.executeUpdate();
+                }
+                nowFollowing = true;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Error actualizando seguimiento", e);
+        }
+
+        Map<String, Object> updated = obtenerFollowsDetalle(target.getUsername(), follower.getUsername());
+        if (updated == null) updated = new LinkedHashMap<>();
+        updated.put("following", nowFollowing);
+        return updated;
+    }
+
     public Map<String, Object> obtenerDossierPublico(String targetUsername, String viewerUsername) {
         PerfilJugador p = buscarPerfilPorUsername(targetUsername);
         Usuario targetUser = buscarUsuarioPorUsername(targetUsername);
@@ -3421,6 +3564,12 @@ public class GestorBaseDatos {
         out.put("phoneVerified", targetUser.isTelefonoVerificado());
         out.put("emailVerified", targetUser.isEmailVerificado());
         out.put("createdAt", nullSafe(targetUser.getFechaCreacion()));
+        Map<String, Object> followInfo = obtenerFollowsDetalle(targetUsername, viewerUsername);
+        if (followInfo != null) {
+            out.put("followersCount", followInfo.get("followersCount"));
+            out.put("followingCount", followInfo.get("followingCount"));
+            out.put("isFollowing", followInfo.get("isFollowing"));
+        }
 
         if (p != null) {
             out.put("bio", nullSafe(p.getBiografia()));

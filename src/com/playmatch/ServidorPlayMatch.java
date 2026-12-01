@@ -530,6 +530,21 @@ public class ServidorPlayMatch {
                         enviarRespuestaJson(exchange, 200, "{\"user\":" + usuarioPrivadoAJson(u) + "}");
                         return;
                     }
+                    if (ruta.endsWith("/follows")) {
+                        String target = params.get("username");
+                        String viewer = params.get("viewer");
+                        if (target == null || target.trim().isEmpty()) {
+                            enviarError(exchange, 400, "Falta parámetro username.");
+                            return;
+                        }
+                        Map<String, Object> info = db.obtenerFollowsDetalle(target, viewer);
+                        if (info == null) {
+                            enviarError(exchange, 404, "Usuario no encontrado.");
+                            return;
+                        }
+                        enviarRespuestaJson(exchange, 200, JsonUtils.toJson(info));
+                        return;
+                    }
                     if (ruta.endsWith("/presence")) {
                         enviarRespuestaJson(exchange, 200, JsonUtils.toJson(snapshotPresencia()));
                         return;
@@ -806,6 +821,38 @@ public class ServidorPlayMatch {
                     db.marcarTelefonoVerificado(actual.getUsername());
                     Usuario actualizado = db.buscarUsuarioPorUsername(actual.getUsername());
                     enviarRespuestaJson(exchange, 200, "{\"message\":\"Cuenta verificada por teléfono privado\",\"user\":" + usuarioPrivadoAJson(actualizado) + "}");
+
+                } else if ("POST".equalsIgnoreCase(metodo) && ruta.endsWith("/follow")) {
+                    Usuario authUser = autenticarBearer(exchange, db);
+                    if (authUser == null) {
+                        enviarError(exchange, 401, "Sesión inválida.");
+                        return;
+                    }
+                    String cuerpo = leerCuerpo(exchange);
+                    Map<String, String> datos = JsonUtils.parseSimpleJsonObject(cuerpo);
+                    String targetUsername = datos.get("targetUsername");
+                    if (targetUsername == null || targetUsername.trim().isEmpty()) {
+                        enviarError(exchange, 400, "Debes indicar el usuario a seguir.");
+                        return;
+                    }
+                    try {
+                        Map<String, Object> res = db.toggleFollow(authUser.getUsername(), targetUsername.trim());
+                        if (res == null) {
+                            enviarError(exchange, 404, "Usuario no encontrado.");
+                            return;
+                        }
+                        if (Boolean.TRUE.equals(res.get("following"))) {
+                            Map<String, Object> notif = new LinkedHashMap<>();
+                            notif.put("type", "new_follower");
+                            notif.put("from", authUser.getUsername());
+                            emitirEventoSse("notification", targetUsername.trim(), notif);
+                        }
+                        enviarRespuestaJson(exchange, 200, JsonUtils.toJson(res));
+                    } catch (SecurityException se) {
+                        enviarError(exchange, 403, se.getMessage());
+                    } catch (IllegalArgumentException iae) {
+                        enviarError(exchange, 400, iae.getMessage());
+                    }
 
                 } else if ("POST".equalsIgnoreCase(metodo) && ruta.endsWith("/discord/connect")) {
                     String cuerpo = leerCuerpo(exchange);
