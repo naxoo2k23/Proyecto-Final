@@ -1318,8 +1318,9 @@ async function loadLfgPlayers() {
       return;
     }
 
-    players.forEach(player => {
+    players.forEach((player, idx) => {
       const card = createPlayerCard(player);
+      card.style.setProperty('--card-delay', `${Math.min(idx, 10) * 35}ms`);
       container.appendChild(card);
     });
   } catch (err) {
@@ -1332,10 +1333,13 @@ function createPlayerCard(player) {
   const div = document.createElement('div');
   const frameInfo = getFrameInfo(player.cardFrame);
   div.className = `player-card ${frameInfo.cls}`;
+  if (player.accentColor && /^#[0-9a-fA-F]{6}$/.test(String(player.accentColor).trim())) {
+    div.style.setProperty('--card-accent', String(player.accentColor).trim());
+  }
   const isCurrentUser = Boolean(state.currentUser && player.username.toLowerCase() === state.currentUser.username.toLowerCase());
   const stars = Number(player.starRating !== undefined ? player.starRating : 4.8);
   const isLowRating = stars < 2.0;
-  const coverUrl = getGameCoverArtwork(player.game);
+  const coverUrl = (player.bannerUrl && String(player.bannerUrl).trim()) || getGameCoverArtwork(player.game);
   const gamerTitle = String(player.equippedTitle || 'Héroe de Internet').trim();
   const favGamesList = resolveGameNamesList(player.gameName || player.game, player.favoriteGames, 3);
 
@@ -1503,6 +1507,36 @@ async function renderTournamentBracket(tournamentId) {
       (t.organizer && t.organizer.toLowerCase() === state.currentUser.username.toLowerCase())
     ));
 
+    const regCount = Number(t.registeredTeamsCount || 0);
+    const maxTeams = Math.max(2, Number(t.maxTeams || 8));
+    const fillPct = Math.min(100, Math.round((regCount * 100) / maxTeams));
+    const stUpper = String(t.status || 'OPEN_REGISTRATION').toUpperCase();
+    const stMeta = stUpper === 'FINISHED'
+      ? { label: 'Finalizado', cls: 'finished' }
+      : (stUpper === 'IN_PROGRESS' ? { label: 'En Curso', cls: 'live' } : { label: 'Inscripciones Abiertas', cls: 'open' });
+    const tBanner = (t.bannerUrl && String(t.bannerUrl).trim()) || getGameCoverArtwork(t.gameCode || t.game || 'valorant');
+    const tournamentHeroHtml = `
+      <div class="tournament-hero-banner" style="background-image: linear-gradient(95deg, rgba(10, 14, 24, 0.94) 22%, rgba(10, 14, 24, 0.65) 100%), url('${escapeHtml(tBanner)}');">
+        <div class="tournament-hero-left">
+          <div class="tournament-hero-pills">
+            <span class="tournament-status-glow ${stMeta.cls}">${stMeta.label}</span>
+            <span class="community-clip-game-tag" style="position:static;">${escapeHtml(t.gameName || t.game || 'Torneo')}</span>
+          </div>
+          <h4>${escapeHtml(t.title)}</h4>
+          <p>${escapeHtml(t.prizePool || 'Premio por definir')} · ${escapeHtml(t.format || 'Eliminación Directa')} · ${escapeHtml(t.startDate || 'Por confirmar')}</p>
+        </div>
+        <div class="tournament-hero-right">
+          <div class="tournament-slots-label">
+            <span>Cupos ocupados</span>
+            <strong>${regCount} / ${maxTeams}</strong>
+          </div>
+          <div class="tournament-slots-bar">
+            <div class="tournament-slots-fill" style="width:${fillPct}%;"></div>
+          </div>
+        </div>
+      </div>
+    `;
+
     const genBtn = document.getElementById('btn-generate-bracket');
     if (genBtn) {
       const canGen = canManage && (!t.matches || t.matches.length === 0) && Number(t.registeredTeamsCount) >= 2;
@@ -1542,6 +1576,7 @@ async function renderTournamentBracket(tournamentId) {
         : '';
 
       bracketContainer.innerHTML = `
+        ${tournamentHeroHtml}
         <div style="padding:1.5rem;text-align:center;color:var(--text-muted);font-size:0.85rem;">
           Llaves pendientes de sorteo (${Number(t.registeredTeamsCount)} de ${Number(t.maxTeams)} equipos inscritos · Check-in: <strong style="color:#fff;">${checkedCount}/${regs.length}</strong>).
           ${regsHtml}
@@ -1632,6 +1667,7 @@ async function renderTournamentBracket(tournamentId) {
     }
 
     bracketContainer.innerHTML = `
+      ${tournamentHeroHtml}
       ${podiumHtml}
       <div class="bracket-container ${totalR >= 3 ? 'wide-bracket' : ''}">
         ${roundsHtml}
@@ -2518,8 +2554,9 @@ async function fetchAndRenderChat() {
       const isSys = m.sender === 'PlayMatch Sistema';
       const item = document.createElement('div');
       item.className = `message-card ${isMe ? 'own' : ''}`;
+      const presCls = !isSys ? `presence-halo-${getPresenceInfo(m.sender).cls}` : '';
       item.innerHTML = `
-        <img src="${escapeHtml(m.avatar)}" class="msg-avatar-img ${!isSys ? 'clickable-player-handle' : ''}" ${!isSys ? `data-profile-user="${escapeHtml(m.sender)}"` : ''} alt="${escapeHtml(m.sender)}">
+        <img src="${escapeHtml(m.avatar)}" class="msg-avatar-img ${presCls} ${!isSys ? 'clickable-player-handle' : ''}" ${!isSys ? `data-profile-user="${escapeHtml(m.sender)}"` : ''} alt="${escapeHtml(m.sender)}">
         <div class="msg-body-wrapper">
           <div class="msg-meta-line">
             <strong class="${!isSys ? 'clickable-player-handle' : ''}" ${!isSys ? `data-profile-user="${escapeHtml(m.sender)}"` : ''}>${escapeHtml(m.sender)}</strong>
