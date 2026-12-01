@@ -2091,15 +2091,15 @@ body {
 
 .profile-pass-cover {
   position: relative;
-  height: 148px;
-  padding: 1rem 1.55rem;
+  height: 215px;
+  padding: 1.1rem 1.55rem;
   background-size: cover !important;
   background-position: center 35% !important;
   background:
     radial-gradient(circle at 85% 20%, rgba(229, 184, 105, 0.22) 0%, transparent 45%),
     radial-gradient(circle at 20% 80%, rgba(225, 29, 72, 0.28) 0%, transparent 55%),
     linear-gradient(125deg, #071324 0%, #0d1b33 55%, #070d19 100%);
-  border-bottom: 1px solid rgba(244, 63, 94, 0.24);
+  border-bottom: 1px solid rgba(244, 63, 94, 0.28);
   overflow: hidden;
 }
 
@@ -2107,7 +2107,7 @@ body {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(10, 7, 14, 0.15) 0%, rgba(12, 9, 16, 0.85) 100%);
+  background: linear-gradient(180deg, rgba(10, 7, 14, 0.0) 45%, rgba(12, 9, 16, 0.58) 100%);
   pointer-events: none;
 }
 
@@ -4053,22 +4053,39 @@ body {
 }
 
 .frame-swatch-preview {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: #0f172a;
-  border: 2.5px solid rgba(148, 163, 184, 0.35);
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.06);
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.16), rgba(15, 23, 42, 0.95));
+  border: 2.5px solid rgba(148, 163, 184, 0.45);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.08);
+  position: relative;
 }
 
-.frame-swatch.card-frame-gold .frame-swatch-preview { border-color: #fbbf24; box-shadow: 0 0 12px rgba(251, 191, 36, 0.45); }
-.frame-swatch.card-frame-emerald .frame-swatch-preview { border-color: #10b981; box-shadow: 0 0 12px rgba(16, 185, 129, 0.45); }
-.frame-swatch.card-frame-ruby .frame-swatch-preview { border-color: #f43f5e; box-shadow: 0 0 12px rgba(244, 63, 94, 0.45); }
-.frame-swatch.card-frame-diamond .frame-swatch-preview { border-color: #38bdf8; box-shadow: 0 0 12px rgba(56, 189, 248, 0.5); }
+.frame-swatch.card-frame-gold .frame-swatch-preview {
+  border-color: #fbbf24;
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.42), rgba(180, 83, 9, 0.35));
+  box-shadow: 0 0 16px rgba(251, 191, 36, 0.55), inset 0 0 8px rgba(253, 230, 138, 0.35);
+}
+.frame-swatch.card-frame-emerald .frame-swatch-preview {
+  border-color: #10b981;
+  background: linear-gradient(135deg, rgba(52, 211, 153, 0.42), rgba(4, 120, 87, 0.35));
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.55), inset 0 0 8px rgba(110, 231, 183, 0.35);
+}
+.frame-swatch.card-frame-ruby .frame-swatch-preview {
+  border-color: #f43f5e;
+  background: linear-gradient(135deg, rgba(251, 113, 133, 0.45), rgba(159, 18, 57, 0.4));
+  box-shadow: 0 0 16px rgba(244, 63, 94, 0.58), inset 0 0 8px rgba(253, 164, 175, 0.35);
+}
+.frame-swatch.card-frame-diamond .frame-swatch-preview {
+  border-color: #38bdf8;
+  background: linear-gradient(135deg, rgba(125, 211, 252, 0.48), rgba(79, 70, 229, 0.38));
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.6), inset 0 0 8px rgba(186, 230, 253, 0.4);
+}
 .frame-swatch.card-frame-challenger .frame-swatch-preview {
   border-color: #fde68a;
-  background: linear-gradient(135deg, rgba(251, 191, 36, 0.35), rgba(56, 189, 248, 0.35));
-  box-shadow: 0 0 14px rgba(251, 191, 36, 0.55), 0 0 18px rgba(56, 189, 248, 0.45);
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.52), rgba(56, 189, 248, 0.48));
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.65), 0 0 22px rgba(56, 189, 248, 0.55), inset 0 0 10px rgba(255, 255, 255, 0.35);
 }
 
 /* Etiqueta compacta del marco en tarjetas y dossier */
@@ -4094,100 +4111,109 @@ body {
   border: 1px solid rgba(251, 191, 36, 0.68);
 }
 
-/* Marco biselado de tarjeta y avatar por Tier */
+/* Marco biselado de tarjeta y avatar por Tier (Diseño Esports Llamativo) */
+.profile-hero-pass {
+  position: relative;
+}
+
 .card-frame-gold {
-  border-color: rgba(251, 191, 36, 0.58) !important;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(251, 191, 36, 0.28), 0 0 22px rgba(245, 158, 11, 0.18) !important;
+  border: 2px solid rgba(251, 191, 36, 0.78) !important;
+  background-image: linear-gradient(160deg, rgba(251, 191, 36, 0.12) 0%, transparent 48%, rgba(217, 119, 6, 0.08) 100%) !important;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55), inset 0 0 18px rgba(251, 191, 36, 0.14), 0 0 28px rgba(245, 158, 11, 0.28) !important;
 }
 .card-frame-gold .player-avatar,
 .card-frame-gold .dossier-avatar,
 .card-frame-gold .profile-avatar-lg,
 .card-frame-gold .ai-rec-user-info img {
-  border: 2.5px solid #fbbf24 !important;
-  box-shadow: 0 0 14px rgba(251, 191, 36, 0.55);
+  border: 3px solid #fbbf24 !important;
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.68), 0 0 0 2px rgba(253, 230, 138, 0.3);
 }
 
 .card-frame-emerald {
-  border-color: rgba(16, 185, 129, 0.58) !important;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(52, 211, 153, 0.28), 0 0 22px rgba(16, 185, 129, 0.18) !important;
+  border: 2px solid rgba(16, 185, 129, 0.8) !important;
+  background-image: linear-gradient(160deg, rgba(16, 185, 129, 0.13) 0%, transparent 48%, rgba(5, 150, 105, 0.09) 100%) !important;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55), inset 0 0 18px rgba(52, 211, 153, 0.14), 0 0 28px rgba(16, 185, 129, 0.28) !important;
 }
 .card-frame-emerald .player-avatar,
 .card-frame-emerald .dossier-avatar,
 .card-frame-emerald .profile-avatar-lg,
 .card-frame-emerald .ai-rec-user-info img {
-  border: 2.5px solid #10b981 !important;
-  box-shadow: 0 0 14px rgba(16, 185, 129, 0.55);
+  border: 3px solid #10b981 !important;
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.68), 0 0 0 2px rgba(110, 231, 183, 0.3);
 }
 
 .card-frame-ruby {
-  border-color: rgba(244, 63, 94, 0.62) !important;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(251, 113, 133, 0.3), 0 0 22px rgba(244, 63, 94, 0.2) !important;
+  border: 2px solid rgba(244, 63, 94, 0.84) !important;
+  background-image: linear-gradient(160deg, rgba(244, 63, 94, 0.15) 0%, transparent 48%, rgba(190, 18, 60, 0.1) 100%) !important;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55), inset 0 0 20px rgba(244, 63, 94, 0.16), 0 0 30px rgba(244, 63, 94, 0.32) !important;
 }
 .card-frame-ruby .player-avatar,
 .card-frame-ruby .dossier-avatar,
 .card-frame-ruby .profile-avatar-lg,
 .card-frame-ruby .ai-rec-user-info img {
-  border: 2.5px solid #f43f5e !important;
-  box-shadow: 0 0 14px rgba(244, 63, 94, 0.58);
+  border: 3px solid #f43f5e !important;
+  box-shadow: 0 0 18px rgba(244, 63, 94, 0.72), 0 0 0 2px rgba(253, 164, 175, 0.3);
 }
 
 .card-frame-diamond {
-  border-color: rgba(56, 189, 248, 0.66) !important;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(125, 211, 252, 0.32), 0 0 24px rgba(14, 165, 233, 0.24) !important;
+  border: 2px solid rgba(56, 189, 248, 0.86) !important;
+  background-image: linear-gradient(145deg, rgba(56, 189, 248, 0.16) 0%, rgba(99, 102, 241, 0.08) 50%, rgba(14, 165, 233, 0.12) 100%) !important;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55), inset 0 0 22px rgba(125, 211, 252, 0.18), 0 0 32px rgba(14, 165, 233, 0.36) !important;
 }
 .card-frame-diamond .player-avatar,
 .card-frame-diamond .dossier-avatar,
 .card-frame-diamond .profile-avatar-lg,
 .card-frame-diamond .ai-rec-user-info img {
-  border: 2.5px solid #38bdf8 !important;
-  box-shadow: 0 0 16px rgba(56, 189, 248, 0.62);
+  border: 3px solid #38bdf8 !important;
+  box-shadow: 0 0 20px rgba(56, 189, 248, 0.75), 0 0 0 2px rgba(186, 230, 253, 0.35);
 }
 
 @keyframes pmChallengerPulse {
   0%, 100% {
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), inset 0 0 0 1.5px rgba(251, 191, 36, 0.48), 0 0 26px rgba(251, 191, 36, 0.24), 0 0 36px rgba(56, 189, 248, 0.16);
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.58), inset 0 0 24px rgba(251, 191, 36, 0.2), 0 0 30px rgba(251, 191, 36, 0.35), 0 0 42px rgba(56, 189, 248, 0.24);
   }
   50% {
-    box-shadow: 0 14px 38px rgba(0, 0, 0, 0.55), inset 0 0 0 1.5px rgba(56, 189, 248, 0.58), 0 0 28px rgba(56, 189, 248, 0.28), 0 0 38px rgba(251, 191, 36, 0.2);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.58), inset 0 0 26px rgba(56, 189, 248, 0.24), 0 0 34px rgba(56, 189, 248, 0.4), 0 0 44px rgba(251, 191, 36, 0.28);
   }
 }
 
 .card-frame-challenger {
-  border: 1.5px solid rgba(251, 191, 36, 0.72) !important;
-  animation: pmChallengerPulse 3.8s ease-in-out infinite;
+  border: 2px solid rgba(251, 191, 36, 0.88) !important;
+  background-image: linear-gradient(135deg, rgba(251, 191, 36, 0.16) 0%, rgba(15, 23, 42, 0) 45%, rgba(56, 189, 248, 0.16) 100%) !important;
+  animation: pmChallengerPulse 3.4s ease-in-out infinite;
 }
 .card-frame-challenger .player-avatar,
 .card-frame-challenger .dossier-avatar,
 .card-frame-challenger .profile-avatar-lg,
 .card-frame-challenger .ai-rec-user-info img {
-  border: 2.5px solid #fde68a !important;
-  box-shadow: 0 0 14px rgba(251, 191, 36, 0.7), 0 0 22px rgba(56, 189, 248, 0.45);
+  border: 3px solid #fde68a !important;
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.82), 0 0 26px rgba(56, 189, 248, 0.58);
 }
 
-/* Filigrana LoL en esquinas de tarjetas personalizadas */
+/* Filigrana Esports brillante en tarjetas personalizadas */
 .player-card[class*="card-frame-"]:not(.card-frame-none)::before,
 .profile-hero-pass[class*="card-frame-"]:not(.card-frame-none)::before {
   content: '';
   position: absolute;
   top: 0;
-  left: 14%;
-  right: 14%;
-  height: 2px;
+  left: 6%;
+  right: 6%;
+  height: 3.5px;
   z-index: 4;
   border-radius: 99px;
   pointer-events: none;
 }
 
 .player-card.card-frame-gold::before,
-.profile-hero-pass.card-frame-gold::before { background: linear-gradient(90deg, transparent, #fde68a, #f59e0b, #fde68a, transparent); }
+.profile-hero-pass.card-frame-gold::before { background: linear-gradient(90deg, transparent, #fde68a, #f59e0b, #fde68a, transparent); box-shadow: 0 0 14px rgba(251, 191, 36, 0.85); }
 .player-card.card-frame-emerald::before,
-.profile-hero-pass.card-frame-emerald::before { background: linear-gradient(90deg, transparent, #6ee7b7, #10b981, #6ee7b7, transparent); }
+.profile-hero-pass.card-frame-emerald::before { background: linear-gradient(90deg, transparent, #6ee7b7, #10b981, #6ee7b7, transparent); box-shadow: 0 0 14px rgba(16, 185, 129, 0.85); }
 .player-card.card-frame-ruby::before,
-.profile-hero-pass.card-frame-ruby::before { background: linear-gradient(90deg, transparent, #fda4af, #f43f5e, #fda4af, transparent); }
+.profile-hero-pass.card-frame-ruby::before { background: linear-gradient(90deg, transparent, #fda4af, #f43f5e, #fda4af, transparent); box-shadow: 0 0 14px rgba(244, 63, 94, 0.85); }
 .player-card.card-frame-diamond::before,
-.profile-hero-pass.card-frame-diamond::before { background: linear-gradient(90deg, transparent, #bae6fd, #38bdf8, #bae6fd, transparent); }
+.profile-hero-pass.card-frame-diamond::before { background: linear-gradient(90deg, transparent, #bae6fd, #38bdf8, #818cf8, #bae6fd, transparent); box-shadow: 0 0 16px rgba(56, 189, 248, 0.9); }
 .player-card.card-frame-challenger::before,
-.profile-hero-pass.card-frame-challenger::before { background: linear-gradient(90deg, transparent, #38bdf8, #fde68a, #38bdf8, transparent); }
+.profile-hero-pass.card-frame-challenger::before { height: 4px; background: linear-gradient(90deg, transparent, #38bdf8, #fde68a, #f59e0b, #38bdf8, transparent); box-shadow: 0 0 18px rgba(251, 191, 36, 0.95); }
 
 /* Mini borde en filas del Leaderboard */
 .leaderboard-row.card-frame-gold { border-left: 3px solid #fbbf24 !important; }

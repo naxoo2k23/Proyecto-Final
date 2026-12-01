@@ -154,7 +154,12 @@ function getGameCoverArtwork(gameCode) {
     apex: '/assets/games/apex-legends.jpg',
     fortnite: '/assets/games/fortnite.jpg',
     roblox: '/assets/games/roblox.jpg',
-    minecraft: '/assets/games/minecraft.jpg'
+    minecraft: '/assets/games/minecraft.jpg',
+    'dead-by-daylight': '/assets/games/dead-by-daylight.jpg',
+    warzone: '/assets/games/warzone.jpg',
+    'rainbow-six-siege': '/assets/games/rainbow-six-siege.jpg',
+    dota2: '/assets/games/dota2.jpg',
+    'ea-fc': '/assets/games/ea-fc.jpg'
   };
   return map[clean] || '/assets/games/valorant.jpg';
 }
@@ -2661,7 +2666,7 @@ function renderProfileIdentityBadges(profile = null, options = {}) {
 
   const passCover = document.getElementById('profile-pass-cover');
   if (passCover && (profile?.game || !passCover.style.backgroundImage)) {
-    passCover.style.backgroundImage = `linear-gradient(180deg, rgba(10, 15, 27, 0.25), rgba(10, 15, 27, 0.92)), url("${getGameCoverArtwork(profile?.game || 'valorant')}")`;
+    passCover.style.backgroundImage = `linear-gradient(180deg, rgba(10, 15, 27, 0.04) 0%, rgba(10, 15, 27, 0.38) 100%), url("${getGameCoverArtwork(profile?.game || 'valorant')}")`;
   }
 
   const prevImg = document.getElementById('prof-avatar-preview');
@@ -3232,7 +3237,7 @@ function setupProfileForm() {
   document.getElementById('prof-game')?.addEventListener('change', (e) => {
     const passCover = document.getElementById('profile-pass-cover');
     if (passCover) {
-      passCover.style.backgroundImage = `linear-gradient(180deg, rgba(10, 15, 27, 0.25), rgba(10, 15, 27, 0.92)), url("${getGameCoverArtwork(e.target.value)}")`;
+      passCover.style.backgroundImage = `linear-gradient(180deg, rgba(10, 15, 27, 0.04) 0%, rgba(10, 15, 27, 0.38) 100%), url("${getGameCoverArtwork(e.target.value)}")`;
     }
   });
 
