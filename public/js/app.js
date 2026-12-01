@@ -636,7 +636,6 @@ function switchTab(tabId, options = {}) {
 
 async function loadStats() {
   try {
-    const stats = await API.getStats();
     const isAdmin = state.currentUser && String(state.currentUser.role || '').toUpperCase() === 'ADMIN';
     let stats = null;
     if (isAdmin) {
