@@ -28,6 +28,8 @@ public class PerfilJugador {
     private String rol;            // ej. "Controlador", "Soporte", "Sniper"
     private String estiloJuego;    // "TRYHARD", "COMPETITIVE", "CASUAL"
     private String avatarUrl;
+    private String bannerUrl = "";
+    private String accentColor = "";
 
     public PerfilJugador() {}
 
@@ -109,4 +111,8 @@ public class PerfilJugador {
     public void setEstiloJuego(String estiloJuego) { this.estiloJuego = estiloJuego; }
     public String getAvatarUrl() { return avatarUrl; }
     public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
+    public String getBannerUrl() { return bannerUrl != null ? bannerUrl : ""; }
+    public void setBannerUrl(String bannerUrl) { this.bannerUrl = bannerUrl; }
+    public String getAccentColor() { return accentColor != null ? accentColor : ""; }
+    public void setAccentColor(String accentColor) { this.accentColor = accentColor; }
 }

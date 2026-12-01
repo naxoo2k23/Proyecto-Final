@@ -259,6 +259,8 @@ public class GestorBaseDatos {
                 st.execute("ALTER TABLE player_profiles ADD COLUMN IF NOT EXISTS rating_count INT NOT NULL DEFAULT 1;");
                 st.execute("ALTER TABLE player_profiles ADD COLUMN IF NOT EXISTS card_frame VARCHAR(30) NOT NULL DEFAULT 'NONE';");
                 st.execute("ALTER TABLE player_profiles ADD COLUMN IF NOT EXISTS equipped_title VARCHAR(60) NOT NULL DEFAULT '';");
+                st.execute("ALTER TABLE player_profiles ADD COLUMN IF NOT EXISTS banner_url TEXT DEFAULT '';");
+                st.execute("ALTER TABLE player_profiles ADD COLUMN IF NOT EXISTS accent_color VARCHAR(20) DEFAULT '';");
                 st.execute("ALTER TABLE direct_messages ADD COLUMN IF NOT EXISTS created_ms BIGINT NOT NULL DEFAULT 0;");
                 st.execute("ALTER TABLE direct_messages ADD COLUMN IF NOT EXISTS msg_type VARCHAR(20) NOT NULL DEFAULT 'TEXT';");
                 st.execute("ALTER TABLE direct_messages ADD COLUMN IF NOT EXISTS attachment_url TEXT;");
@@ -284,6 +286,8 @@ public class GestorBaseDatos {
                 {"player_profiles", "rating_count", "INT NOT NULL DEFAULT 1"},
                 {"player_profiles", "card_frame", "VARCHAR(30) NOT NULL DEFAULT 'NONE'"},
                 {"player_profiles", "equipped_title", "VARCHAR(60) NOT NULL DEFAULT ''"},
+                {"player_profiles", "banner_url", "TEXT DEFAULT ''"},
+                {"player_profiles", "accent_color", "VARCHAR(20) DEFAULT ''"},
                 {"direct_messages", "created_ms", "BIGINT NOT NULL DEFAULT 0"},
                 {"direct_messages", "msg_type", "VARCHAR(20) NOT NULL DEFAULT 'TEXT'"},
                 {"direct_messages", "attachment_url", "TEXT"},
@@ -1597,6 +1601,54 @@ public class GestorBaseDatos {
         }
     }
 
+    public synchronized boolean actualizarBannerUsuario(String username, String bannerUrl) {
+        Usuario u = buscarUsuarioPorUsername(username);
+        if (u == null) return false;
+        String sql = "UPDATE player_profiles SET banner_url = ? WHERE user_id = ?";
+        try (Connection conn = abrirConexion();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, bannerUrl != null ? bannerUrl.trim() : "");
+            ps.setString(2, u.getId());
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new RuntimeException("Error actualizando banner de perfil", e);
+        }
+    }
+
+    public List<Map<String, Object>> obtenerClipsComunidad(int limit) {
+        int lim = Math.max(1, Math.min(limit, 24));
+        List<Map<String, Object>> lista = new ArrayList<>();
+        String sql = "SELECT pc.id, pc.title, pc.clip_url, pc.game_code, pc.created_at, " +
+                "u.username, u.avatar_url, COALESCE(g.name, pc.game_code) AS game_name " +
+                "FROM player_clips pc " +
+                "JOIN users u ON u.id = pc.user_id " +
+                "LEFT JOIN games g ON LOWER(g.code) = LOWER(pc.game_code) " +
+                "ORDER BY pc.created_at DESC LIMIT ?";
+        try (Connection conn = abrirConexion();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, lim);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Map<String, Object> item = new LinkedHashMap<>();
+                    String uname = rs.getString("username");
+                    String av = rs.getString("avatar_url");
+                    item.put("id", rs.getString("id"));
+                    item.put("title", nullSafe(rs.getString("title")));
+                    item.put("clipUrl", nullSafe(rs.getString("clip_url")));
+                    item.put("gameCode", nullSafe(rs.getString("game_code")));
+                    item.put("gameName", nullSafe(rs.getString("game_name")));
+                    item.put("username", uname);
+                    item.put("avatarUrl", (av != null && !av.isEmpty()) ? av : avatarPorDefecto(uname));
+                    item.put("createdAt", limpiarTimestamp(rs.getString("created_at")));
+                    lista.add(item);
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("[DB] Error listando clips de comunidad: " + e.getMessage());
+        }
+        return lista;
+    }
+
     public synchronized boolean marcarTelefonoVerificado(String username) {
         Usuario u = buscarUsuarioPorUsername(username);
         if (u == null) return false;
@@ -1685,6 +1737,8 @@ public class GestorBaseDatos {
             "COALESCE(pp.rating_count, 0) AS rating_count, " +
             "COALESCE(pp.card_frame, 'NONE') AS card_frame, " +
             "COALESCE(pp.equipped_title, '') AS equipped_title, " +
+            "COALESCE(pp.banner_url, '') AS banner_url, " +
+            "COALESCE(pp.accent_color, '') AS accent_color, " +
             "COALESCE(g.code, 'valorant') AS game_code, COALESCE(g.name, 'Valorant') AS game_name, " +
             "COALESCE(pgs.in_game_rank, 'Sin Rango') AS in_game_rank, COALESCE(pgs.preferred_role, 'Flex') AS preferred_role, " +
             "COALESCE(pgs.playstyle, 'COMPETITIVE') AS playstyle " +
@@ -1788,7 +1842,8 @@ public class GestorBaseDatos {
             try {
                 String sqlProf = "UPDATE player_profiles SET bio = ?, region = ?, preferred_schedule = ?, " +
                                  "steam_id = ?, riot_id = ?, discord_tag = ?, toxic_level = COALESCE(?, toxic_level), " +
-                                 "favorite_games = ?, favorite_genres = ?, play_preferences = ?, card_frame = ?, equipped_title = ? " +
+                                 "favorite_games = ?, favorite_genres = ?, play_preferences = ?, card_frame = ?, equipped_title = ?, " +
+                                 "accent_color = ? " +
                                  "WHERE user_id = ?";
                 try (PreparedStatement ps = conn.prepareStatement(sqlProf)) {
                     ps.setString(1, nullSafe(actualizado.getBiografia()));
@@ -1807,7 +1862,8 @@ public class GestorBaseDatos {
                     ps.setString(10, nullSafe(actualizado.getPlayPreferences()));
                     ps.setString(11, SeguridadUtil.normalizarMarcoPerfil(actualizado.getCardFrame()));
                     ps.setString(12, nullSafe(actualizado.getEquippedTitle()).trim());
-                    ps.setString(13, u.getId());
+                    ps.setString(13, nullSafe(actualizado.getAccentColor()).trim());
+                    ps.setString(14, u.getId());
                     ps.executeUpdate();
                 }
 
@@ -1941,6 +1997,8 @@ public class GestorBaseDatos {
         p.setRatingCount(rs.getInt("rating_count"));
         p.setCardFrame(nullSafe(rs.getString("card_frame")).isEmpty() ? "NONE" : rs.getString("card_frame"));
         p.setEquippedTitle(nullSafe(rs.getString("equipped_title")));
+        p.setBannerUrl(nullSafe(rs.getString("banner_url")));
+        p.setAccentColor(nullSafe(rs.getString("accent_color")));
         return p;
     }
 
@@ -3586,6 +3644,8 @@ public class GestorBaseDatos {
             out.put("ratingCount", p.getRatingCount());
             out.put("cardFrame", p.getCardFrame());
             out.put("equippedTitle", p.getEquippedTitle());
+            out.put("bannerUrl", nullSafe(p.getBannerUrl()));
+            out.put("accentColor", nullSafe(p.getAccentColor()));
             out.put("favoriteGames", nullSafe(p.getFavoriteGames()));
             out.put("favoriteGenres", nullSafe(p.getFavoriteGenres()));
             out.put("playPreferences", nullSafe(p.getPlayPreferences()));

@@ -565,7 +565,7 @@ public class ServidorPlayMatch {
                         }
                         String state = UUID.randomUUID().toString();
                         DISCORD_OAUTH_STATES.put(state, reqUser.trim());
-                        String redir = cfg.getDiscordRedirectUri() != null ? cfg.getDiscordRedirectUri() : "http://localhost:8080/api/auth/discord/callback";
+                        String redir = resolverDiscordRedirectUri(exchange, cfg);
                         String url = "https://discord.com/api/oauth2/authorize?client_id=" +
                                 URLEncoder.encode(cfg.getDiscordClientId(), "UTF-8") +
                                 "&redirect_uri=" + URLEncoder.encode(redir, "UTF-8") +
@@ -669,6 +669,24 @@ public class ServidorPlayMatch {
                     db.actualizarAvatarUsuario(actual.getUsername(), avatarUrl);
                     Usuario actualizado = db.buscarUsuarioPorUsername(actual.getUsername());
                     enviarRespuestaJson(exchange, 200, "{\"message\":\"Foto de perfil actualizada\",\"user\":" + usuarioPrivadoAJson(actualizado) + "}");
+
+                } else if ("POST".equalsIgnoreCase(metodo) && ruta.endsWith("/banner")) {
+                    Usuario authUser = autenticarBearer(exchange, db);
+                    if (authUser == null) {
+                        enviarError(exchange, 401, "Sesión inválida.");
+                        return;
+                    }
+                    String cuerpo = leerCuerpo(exchange);
+                    Map<String, String> datos = JsonUtils.parseSimpleJsonObject(cuerpo);
+                    String bannerUrl = datos.get("bannerUrl");
+                    String cleanBanner = bannerUrl != null ? bannerUrl.trim() : "";
+                    if (!cleanBanner.isEmpty() && !SeguridadUtil.isValidAvatarUrl(cleanBanner)) {
+                        enviarError(exchange, 400, "Banner inválido. Usa PNG, JPG, WebP, GIF o enlace HTTPS.");
+                        return;
+                    }
+                    db.actualizarBannerUsuario(authUser.getUsername(), cleanBanner);
+                    PerfilJugador actualizado = db.buscarPerfilPorUsername(authUser.getUsername());
+                    enviarRespuestaJson(exchange, 200, "{\"message\":\"Banner actualizado\",\"profile\":" + perfilAJson(actualizado) + "}");
 
                 } else if ("POST".equalsIgnoreCase(metodo) && ruta.endsWith("/email/request-code")) {
                     String cuerpo = leerCuerpo(exchange);
@@ -938,6 +956,12 @@ public class ServidorPlayMatch {
             try {
                 if ("GET".equalsIgnoreCase(metodo)) {
                     Map<String, String> params = parseQueryParams(exchange.getRequestURI().getRawQuery());
+                    if (ruta.endsWith("/clips/feed")) {
+                        List<Map<String, Object>> feed = db.obtenerClipsComunidad(12);
+                        enviarRespuestaJson(exchange, 200, JsonUtils.toJson(feed));
+                        return;
+                    }
+
                     if (ruta.endsWith("/dossier")) {
                         String targetUser = params.get("username");
                         String viewer = params.get("viewer");
@@ -1170,6 +1194,10 @@ public class ServidorPlayMatch {
                     if (datos.containsKey("favoriteGenres")) perfil.setFavoriteGenres(datos.get("favoriteGenres"));
                     if (datos.containsKey("playPreferences")) perfil.setPlayPreferences(datos.get("playPreferences"));
                     if (datos.containsKey("cardFrame")) perfil.setCardFrame(SeguridadUtil.normalizarMarcoPerfil(datos.get("cardFrame")));
+                    if (datos.containsKey("accentColor")) {
+                        String rawAccent = datos.get("accentColor") != null ? datos.get("accentColor").trim() : "";
+                        perfil.setAccentColor(rawAccent.matches("^#[0-9a-fA-F]{6}$") ? rawAccent.toLowerCase() : "");
+                    }
                     if (datos.containsKey("equippedTitle")) {
                         String reqTitle = datos.get("equippedTitle") != null ? datos.get("equippedTitle").trim() : "";
                         if (reqTitle.isEmpty()) {
@@ -1296,7 +1324,7 @@ public class ServidorPlayMatch {
                         return;
                     }
 
-                    String redir = cfg.getDiscordRedirectUri() != null ? cfg.getDiscordRedirectUri() : "http://localhost:8080/api/auth/discord/callback";
+                    String redir = resolverDiscordRedirectUri(exchange, cfg);
                     String body = "client_id=" + URLEncoder.encode(cfg.getDiscordClientId(), "UTF-8") +
                             "&client_secret=" + URLEncoder.encode(cfg.getDiscordClientSecret(), "UTF-8") +
                             "&grant_type=authorization_code&code=" + URLEncoder.encode(code, "UTF-8") +
@@ -2370,7 +2398,7 @@ public class ServidorPlayMatch {
                         enviarError(exchange, 413, "El video excede el límite máximo de 50 MB.");
                         return;
                     }
-                    String safeFolder = ("avatars".equals(folder) || "clips".equals(folder)) ? folder : "media";
+                    String safeFolder = ("avatars".equals(folder) || "clips".equals(folder) || "banners".equals(folder)) ? folder : "media";
                     String key = safeFolder + "/" + authUser.getId() + "/" + UUID.randomUUID() + "." + ext;
                     String storageBackend = ServicioAlmacenamientoS3.subirObjeto(db.getConfigDB(), key, bytes, ctLower);
                     String publicUrl = "/api/media/" + key;
@@ -2423,7 +2451,7 @@ public class ServidorPlayMatch {
                         enviarError(exchange, 413, "El archivo excede el límite de 5 MB.");
                         return;
                     }
-                    String safeFolder = ("avatars".equals(folder) || "clips".equals(folder)) ? folder : "media";
+                    String safeFolder = ("avatars".equals(folder) || "clips".equals(folder) || "banners".equals(folder)) ? folder : "media";
                     String key = safeFolder + "/" + authUser.getId() + "/" + UUID.randomUUID() + "." + ext;
                     String storageBackend = ServicioAlmacenamientoS3.subirObjeto(db.getConfigDB(), key, bytes, ctLower);
                     String publicUrl = "/api/media/" + key;
@@ -2644,8 +2672,22 @@ public class ServidorPlayMatch {
                 "\"rank\":\"" + JsonUtils.escape(p.getRango()) + "\"," +
                 "\"role\":\"" + JsonUtils.escape(p.getRol()) + "\"," +
                 "\"playstyle\":\"" + JsonUtils.escape(p.getEstiloJuego()) + "\"," +
-                "\"avatarUrl\":\"" + JsonUtils.escape(p.getAvatarUrl()) + "\"" +
+                "\"avatarUrl\":\"" + JsonUtils.escape(p.getAvatarUrl()) + "\"," +
+                "\"bannerUrl\":\"" + JsonUtils.escape(p.getBannerUrl()) + "\"," +
+                "\"accentColor\":\"" + JsonUtils.escape(p.getAccentColor()) + "\"" +
                 "}";
+    }
+
+    private static String resolverDiscordRedirectUri(HttpExchange exchange, ConfiguracionDB cfg) {
+        String envUri = System.getenv("DISCORD_REDIRECT_URI");
+        if (envUri != null && !envUri.trim().isEmpty()) return envUri.trim();
+        String host = exchange.getRequestHeaders().getFirst("Host");
+        String proto = exchange.getRequestHeaders().getFirst("X-Forwarded-Proto");
+        if (host != null && !host.trim().isEmpty()) {
+            String scheme = (proto != null && !proto.trim().isEmpty()) ? proto.trim() : (host.contains("localhost") ? "http" : "https");
+            return scheme + "://" + host.trim() + "/api/auth/discord/callback";
+        }
+        return cfg.getDiscordRedirectUri() != null ? cfg.getDiscordRedirectUri() : "http://localhost:8080/api/auth/discord/callback";
     }
 
     private static String usuarioPrivadoAJson(Usuario u) {

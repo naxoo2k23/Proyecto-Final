@@ -304,6 +304,18 @@
           </div>
 
           <div id="players-grid" class="players-grid"></div>
+
+          <!-- FEED DE CLIPS DE LA COMUNIDAD -->
+          <div id="community-clips-section" class="community-clips-section">
+            <div class="section-toolbar" style="margin-top:2rem;">
+              <div class="section-title">
+                <svg class="icon" viewBox="0 0 24 24"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
+                Destacados de la Comunidad
+              </div>
+              <button type="button" id="btn-refresh-community-clips" class="btn btn-secondary btn-sm">Actualizar Clips</button>
+            </div>
+            <div id="community-clips-grid" class="community-clips-grid"></div>
+          </div>
         </section>
 
         <!-- SECCIÓN 2: JUEGOS DISPONIBLES (CATÁLOGO SQLITE) -->
@@ -595,9 +607,12 @@
 
               <div id="profile-avatar-controls" class="profile-avatar-controls">
                 <div class="avatar-action-row">
-                  <label for="prof-avatar-file" class="btn btn-primary btn-sm" style="cursor:pointer;">Subir Imagen desde Equipo</label>
+                  <label for="prof-avatar-file" class="btn btn-primary btn-sm" style="cursor:pointer;">Subir Avatar</label>
                   <input type="file" id="prof-avatar-file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
                   <button type="button" id="btn-reset-avatar" class="btn btn-secondary btn-sm">Restaurar Avatar</button>
+                  <label for="prof-banner-file" class="btn btn-primary btn-sm" style="cursor:pointer;">Subir Banner</label>
+                  <input type="file" id="prof-banner-file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+                  <button type="button" id="btn-reset-banner" class="btn btn-secondary btn-sm">Banner por Defecto</button>
                 </div>
                 <div class="avatar-url-row">
                   <input type="url" id="prof-avatar-url" class="form-control" placeholder="O pega el enlace directo de cualquier imagen (https://...)">
@@ -767,6 +782,21 @@
                       <span class="frame-swatch-preview"></span>
                       <span class="frame-swatch-name">Retador</span>
                     </button>
+                  </div>
+
+                  <div style="margin-top:1.15rem;padding-top:1rem;border-top:1px solid rgba(255,255,255,0.08);">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.65rem;">
+                      <h4 style="font-family:var(--font-display);font-size:0.9rem;margin:0;color:#fff;">Color de Acento del Perfil</h4>
+                      <span id="prof-accent-label" style="font-size:0.74rem;color:var(--text-secondary);">Carmesí (Por defecto)</span>
+                    </div>
+                    <input type="hidden" id="prof-accent-color-value" value="">
+                    <div id="prof-accent-picker" class="accent-picker-row">
+                      <button type="button" class="accent-swatch active" data-accent="" data-label="Carmesí (Por defecto)" style="--swatch-color:#e11d48;" title="Carmesí"></button>
+                      <button type="button" class="accent-swatch" data-accent="#06b6d4" data-label="Cian Neón" style="--swatch-color:#06b6d4;" title="Cian Neón"></button>
+                      <button type="button" class="accent-swatch" data-accent="#8b5cf6" data-label="Violeta" style="--swatch-color:#8b5cf6;" title="Violeta"></button>
+                      <button type="button" class="accent-swatch" data-accent="#f59e0b" data-label="Dorado" style="--swatch-color:#f59e0b;" title="Dorado"></button>
+                      <button type="button" class="accent-swatch" data-accent="#10b981" data-label="Esmeralda" style="--swatch-color:#10b981;" title="Esmeralda"></button>
+                    </div>
                   </div>
                 </div>
 

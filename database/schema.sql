@@ -34,6 +34,8 @@ CREATE TABLE IF NOT EXISTS player_profiles (
     epic_id VARCHAR(100) DEFAULT '',
     discord_tag VARCHAR(100) DEFAULT '',
     discord_id VARCHAR(40) DEFAULT '',
+    banner_url TEXT DEFAULT '',
+    accent_color VARCHAR(20) DEFAULT '',
     discord_connected INT NOT NULL DEFAULT 0,
     favorite_games VARCHAR(255) DEFAULT '',
     favorite_genres VARCHAR(255) DEFAULT '',

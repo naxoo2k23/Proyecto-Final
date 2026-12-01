@@ -1214,7 +1214,57 @@ async function openPublicProfile(username) {
   }
 }
 
+async function loadCommunityClipsFeed() {
+  const grid = document.getElementById('community-clips-grid');
+  if (!grid) return;
+  try {
+    const clips = await API.getCommunityClipsFeed(12);
+    if (!Array.isArray(clips) || clips.length === 0) {
+      grid.innerHTML = '<div style="color:var(--text-secondary);grid-column:1/-1;text-align:center;padding:1.8rem;">Aún no hay highlights publicados por la comunidad. Sube el primero desde tu Perfil.</div>';
+      return;
+    }
+    grid.innerHTML = clips.map(cl => {
+      const meta = extractClipMeta(cl.clipUrl);
+      const avatar = cl.avatarUrl || defaultAvatarUrl(cl.username || 'player');
+      const mediaHtml = meta.isLocalVideo
+        ? `<video src="${escapeHtml(cl.clipUrl)}" controls playsinline preload="metadata" class="community-clip-media"></video>`
+        : `<a href="${escapeHtml(cl.clipUrl)}" target="_blank" rel="noopener noreferrer" class="community-clip-link">
+             <img src="${escapeHtml(meta.thumbUrl || getGameCoverArtwork(cl.gameCode))}" alt="${escapeHtml(cl.title)}" class="community-clip-media">
+             <span class="medal-clip-play-mini">▶</span>
+           </a>`;
+      return `
+        <article class="community-clip-card">
+          <div class="community-clip-thumb-wrap">
+            ${mediaHtml}
+            <span class="community-clip-game-tag">${escapeHtml(cl.gameName || cl.gameCode || 'Clip')}</span>
+          </div>
+          <div class="community-clip-body">
+            <h4 class="community-clip-title" title="${escapeHtml(cl.title)}">${escapeHtml(cl.title)}</h4>
+            <div class="community-clip-footer">
+              <button type="button" class="community-clip-author btn-open-clip-author" data-username="${escapeHtml(cl.username)}">
+                <img src="${escapeHtml(avatar)}" alt="@${escapeHtml(cl.username)}">
+                <span>@${escapeHtml(cl.username)}</span>
+              </button>
+              <span class="community-clip-platform">${escapeHtml(meta.platform)}</span>
+            </div>
+          </div>
+        </article>
+      `;
+    }).join('');
+    grid.querySelectorAll('.btn-open-clip-author').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (typeof openPublicProfile === 'function' && btn.dataset.username) {
+          openPublicProfile(btn.dataset.username);
+        }
+      });
+    });
+  } catch (err) {
+    grid.innerHTML = '<div style="color:var(--text-muted);grid-column:1/-1;text-align:center;padding:1.5rem;">No se pudieron cargar los highlights de la comunidad.</div>';
+  }
+}
+
 async function loadLfgPlayers() {
+  loadCommunityClipsFeed();
   const container = document.getElementById('players-grid');
   if (!container) return;
 
@@ -2713,8 +2763,12 @@ function renderProfileIdentityBadges(profile = null, options = {}) {
   const avatarSrc = (isVisitor ? subject.avatarUrl : (subject.avatar || subject.avatarUrl)) || defaultAvatar;
 
   const passCover = document.getElementById('profile-pass-cover');
-  if (passCover && (profile?.game || !passCover.style.backgroundImage)) {
-    passCover.style.backgroundImage = `linear-gradient(180deg, rgba(10, 15, 27, 0.04) 0%, rgba(10, 15, 27, 0.38) 100%), url("${getGameCoverArtwork(profile?.game || 'valorant')}")`;
+  if (passCover) {
+    const customBanner = (profile && profile.bannerUrl) ? String(profile.bannerUrl).trim() : '';
+    const coverArt = customBanner || getGameCoverArtwork(profile?.game || 'valorant');
+    if (customBanner || profile?.game || !passCover.style.backgroundImage) {
+      passCover.style.backgroundImage = `linear-gradient(180deg, rgba(10, 15, 27, 0.04) 0%, rgba(10, 15, 27, 0.42) 100%), url("${coverArt}")`;
+    }
   }
   const medalImg = document.getElementById('medal-game-img');
   const medalName = document.getElementById('medal-game-name');
@@ -2837,7 +2891,32 @@ function renderProfileIdentityBadges(profile = null, options = {}) {
     }
     syncProfileCardFrameUi(profile.cardFrame || 'NONE');
     syncProfileTitleUi(profile.equippedTitle || '');
+    syncProfileAccentColorUi(profile.accentColor || '');
   }
+}
+
+function syncProfileAccentColorUi(rawColor) {
+  const clean = /^#[0-9a-fA-F]{6}$/.test(String(rawColor || '').trim()) ? String(rawColor).trim().toLowerCase() : '';
+  const valEl = document.getElementById('prof-accent-color-value');
+  if (valEl) valEl.value = clean;
+  const heroPass = document.getElementById('profile-hero-pass');
+  const subtabs = document.getElementById('profile-subtabs');
+  if (heroPass) {
+    if (clean) heroPass.style.setProperty('--profile-accent', clean);
+    else heroPass.style.removeProperty('--profile-accent');
+  }
+  if (subtabs) {
+    if (clean) subtabs.style.setProperty('--profile-accent', clean);
+    else subtabs.style.removeProperty('--profile-accent');
+  }
+  const lblEl = document.getElementById('prof-accent-label');
+  document.querySelectorAll('#prof-accent-picker .accent-swatch').forEach(btn => {
+    const isMatch = String(btn.dataset.accent || '').toLowerCase() === clean;
+    btn.classList.toggle('active', isMatch);
+    if (isMatch && lblEl) {
+      lblEl.innerText = btn.dataset.label || 'Personalizado';
+    }
+  });
 }
 
 function syncProfileTitleUi(rawTitle) {
@@ -3119,6 +3198,7 @@ function renderProfileAnalyticsAndClips(stats, options = {}) {
             if (res.ok) {
               showToast('Clip eliminado.');
               loadProfileAchievementsAndAnalytics();
+              loadCommunityClipsFeed();
             }
           });
         });
@@ -3653,6 +3733,72 @@ function setupProfileForm() {
     await persistAvatarChange(defaultUrl);
   });
 
+  // 1a. Subir o restaurar Banner personalizado del Perfil (S3 Bucket)
+  document.getElementById('prof-banner-file')?.addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file || !state.currentUser) return;
+    try {
+      const dataUrl = await resizeImageFileToDataUrl(file);
+      const up = await API.uploadMedia(file.name || 'banner.jpg', 'image/jpeg', dataUrl, 'banners');
+      if (!up.ok || !up.data || !up.data.url) {
+        showToast((up.data && up.data.error) || 'No se pudo subir el banner al servidor.', true);
+        return;
+      }
+      const { ok, data } = await API.updateProfileBanner(up.data.url);
+      if (!ok) {
+        showToast((data && data.error) || 'No se pudo guardar el banner.', true);
+        return;
+      }
+      if (data && data.profile) renderProfileIdentityBadges(data.profile);
+      showToast('Banner personalizado actualizado.');
+    } catch (err) {
+      showToast(err.message || 'No se pudo procesar el banner.', true);
+    } finally {
+      e.target.value = '';
+    }
+  });
+
+  document.getElementById('btn-reset-banner')?.addEventListener('click', async () => {
+    if (!state.currentUser) return;
+    try {
+      const { ok, data } = await API.updateProfileBanner('');
+      if (!ok) {
+        showToast((data && data.error) || 'No se pudo restaurar el banner.', true);
+        return;
+      }
+      if (data && data.profile) renderProfileIdentityBadges(data.profile);
+      showToast('Banner restaurado a la portada del juego.');
+    } catch (err) {
+      showToast('Error al restaurar el banner.', true);
+    }
+  });
+
+  document.getElementById('btn-refresh-community-clips')?.addEventListener('click', () => {
+    loadCommunityClipsFeed();
+  });
+
+  // 1b. Selector de Color de Acento del Perfil
+  document.querySelectorAll('#prof-accent-picker .accent-swatch').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (!state.currentUser || state.viewingProfileUsername) return;
+      const color = String(btn.dataset.accent || '').trim().toLowerCase();
+      syncProfileAccentColorUi(color);
+      try {
+        const { ok, data } = await API.updateProfile({
+          username: state.currentUser.username,
+          accentColor: color
+        });
+        if (!ok) {
+          showToast((data && data.error) || 'No se pudo guardar el color de acento.', true);
+          return;
+        }
+        showToast('Color de acento aplicado a tu perfil.');
+      } catch (err) {
+        showToast('Error al guardar el color de acento.', true);
+      }
+    });
+  });
+
   // 1b. Selector interactivo de Marcos LoL para perfil y tarjetas
   document.querySelectorAll('#prof-card-frame-picker .frame-swatch').forEach(btn => {
     btn.addEventListener('click', async () => {
@@ -3869,6 +4015,7 @@ function setupProfileForm() {
       playstyle: document.getElementById('prof-playstyle')?.value || 'COMPETITIVE',
       preferredSchedule: document.getElementById('prof-schedule').value.trim(),
       cardFrame: document.getElementById('prof-card-frame-value')?.value || 'NONE',
+      accentColor: document.getElementById('prof-accent-color-value')?.value || '',
       equippedTitle: document.getElementById('prof-equipped-title-value')?.value || '',
       favoriteGames: [...state.favGamesSelected].join(','),
       favoriteGenres: collectTasteChipsSelection('prof-fav-genres-chips'),
@@ -3966,6 +4113,7 @@ function setupProfileForm() {
       if (clipFileStatus) clipFileStatus.style.display = 'none';
       showToast('Highlight agregado a tu dossier público.');
       loadProfileAchievementsAndAnalytics();
+      loadCommunityClipsFeed();
     } catch (err) {
       showToast('Error al agregar clip.', true);
     } finally {

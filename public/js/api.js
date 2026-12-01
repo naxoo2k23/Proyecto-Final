@@ -184,6 +184,14 @@ const API = {
     });
   },
 
+  async updateProfileBanner(bannerUrl) {
+    return this.requestJson('/api/users/banner', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ bannerUrl })
+    });
+  },
+
   async getRecommendations(username) {
     const { data } = await this.requestJson(`/api/recommendations?username=${encodeURIComponent(username)}`);
     return data;
@@ -207,6 +215,11 @@ const API = {
 
   async getPlayerClips(username) {
     const { data } = await this.requestJson(`/api/players/clips?username=${encodeURIComponent(username)}`);
+    return Array.isArray(data) ? data : [];
+  },
+
+  async getCommunityClipsFeed(limit = 12) {
+    const { data } = await this.requestJson(`/api/players/clips/feed?limit=${encodeURIComponent(limit)}`);
     return Array.isArray(data) ? data : [];
   },
 

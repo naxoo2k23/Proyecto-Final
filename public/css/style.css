@@ -5555,3 +5555,172 @@ body {
   display: grid;
   gap: 0.55rem;
 }
+
+/* =========================================================================
+   ACENTO PERSONALIZABLE DEL PERFIL + FEED DE CLIPS DE LA COMUNIDAD
+   ========================================================================= */
+#profile-hero-pass[style*="--profile-accent"] {
+  border-color: color-mix(in srgb, var(--profile-accent) 55%, rgba(255, 255, 255, 0.14));
+  box-shadow: 0 22px 52px rgba(0, 0, 0, 0.48), 0 0 28px color-mix(in srgb, var(--profile-accent) 26%, transparent);
+}
+
+#profile-hero-pass[style*="--profile-accent"] .profile-avatar-frame {
+  border-color: var(--profile-accent);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--profile-accent) 42%, transparent);
+}
+
+#profile-hero-pass[style*="--profile-accent"] .ig-stat-pill strong {
+  color: var(--profile-accent);
+}
+
+#profile-subtabs[style*="--profile-accent"] .profile-subtab-btn.active {
+  background: linear-gradient(135deg, var(--profile-accent), color-mix(in srgb, var(--profile-accent) 72%, #000));
+  border-color: var(--profile-accent);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--profile-accent) 36%, transparent);
+}
+
+.accent-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.accent-swatch {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--swatch-color, #e11d48);
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  position: relative;
+}
+
+.accent-swatch:hover {
+  transform: translateY(-2px) scale(1.06);
+}
+
+.accent-swatch.active {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.9), 0 0 0 5px var(--swatch-color, #e11d48);
+  transform: scale(1.08);
+}
+
+.community-clips-section {
+  margin-top: 1.5rem;
+}
+
+.community-clips-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.community-clip-card {
+  background: rgba(16, 22, 36, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.community-clip-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(244, 63, 94, 0.45);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42);
+}
+
+.community-clip-thumb-wrap {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #090d16;
+  overflow: hidden;
+}
+
+.community-clip-link {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+.community-clip-media {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.community-clip-game-tag {
+  position: absolute;
+  top: 0.55rem;
+  left: 0.55rem;
+  background: rgba(9, 13, 22, 0.82);
+  backdrop-filter: blur(6px);
+  color: #f8fafc;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  pointer-events: none;
+}
+
+.community-clip-body {
+  padding: 0.78rem 0.9rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.community-clip-title {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.community-clip-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.community-clip-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.community-clip-author:hover {
+  color: #ffffff;
+}
+
+.community-clip-author img {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.community-clip-platform {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
