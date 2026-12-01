@@ -229,10 +229,11 @@
             </div>
 
             <div class="hero-image-wrapper">
-              <video id="hero-games-video" class="hero-image hero-video" autoplay muted loop playsinline preload="auto" poster="assets/video/hero-edit-poster.jpg">
-                <source src="assets/video/hero-games-edit.mp4" type="video/mp4">
+              <video id="hero-games-video" class="hero-image hero-video" autoplay muted playsinline preload="auto" poster="assets/video/hero-edit-poster.jpg" style="transition:opacity 0.28s ease;">
+                <source src="assets/video/clip-aim.mp4" type="video/mp4">
               </video>
               <div class="hero-image-overlay"></div>
+              <span style="position:absolute;top:12px;right:12px;z-index:3;font-size:0.68rem;font-weight:800;letter-spacing:0.08em;padding:0.24rem 0.65rem;border-radius:99px;background:rgba(12,9,16,0.78);border:1px solid rgba(244,63,94,0.45);color:#fda4af;backdrop-filter:blur(8px);">HIGHLIGHTS ESPORTS</span>
             </div>
           </div>
         </section>
@@ -1428,6 +1429,30 @@
       <div id="follows-modal-body" style="max-height:380px;overflow-y:auto;display:flex;flex-direction:column;gap:0.65rem;"></div>
     </div>
   </div>
+
+  <!-- NAVEGACIÓN INFERIOR MÓVIL (SOLO TELÉFONOS <= 960px) -->
+  <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="Navegación móvil">
+    <button type="button" class="mobile-nav-btn active" data-tab="lfg">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path></svg>
+      <span>Jugadores</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-tab="games">
+      <svg class="icon" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="4"></rect><line x1="6" y1="12" x2="10" y2="12"></line><line x1="8" y1="10" x2="8" y2="14"></line></svg>
+      <span>Juegos</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-tab="tournaments">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path></svg>
+      <span>Torneos</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-tab="chat">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg>
+      <span>Chat</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-tab="profile">
+      <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"></circle><path d="M20 21a8 8 0 1 0-16 0"></path></svg>
+      <span>Perfil</span>
+    </button>
+  </nav>
 
   <!-- BURBUJA FLOTANTE DE CHAT ARRASTRABLE (ESTILO MESSENGER) -->
   <div id="floating-chat-dock" class="floating-chat-dock" style="display:none;">

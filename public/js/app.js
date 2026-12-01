@@ -274,6 +274,8 @@ function updateAuthUI() {
     if (adminNav) adminNav.style.display = isAdmin ? '' : 'none';
     const addTourneyBtn = document.getElementById('btn-open-add-tournament');
     if (addTourneyBtn) addTourneyBtn.style.display = canOrganize ? '' : 'none';
+    const quickAddGameBtn = document.getElementById('btn-quick-add-game');
+    if (quickAddGameBtn) quickAddGameBtn.style.display = isAdmin ? '' : 'none';
   }
 }
 
@@ -588,6 +590,9 @@ function switchTab(tabId, options = {}) {
   state.currentTab = tabId;
 
   document.querySelectorAll('.nav-tab-btn').forEach(b => {
+    b.classList.toggle('active', !isVisitorProfile && b.dataset.tab === tabId);
+  });
+  document.querySelectorAll('#mobile-bottom-nav .mobile-nav-btn').forEach(b => {
     b.classList.toggle('active', !isVisitorProfile && b.dataset.tab === tabId);
   });
 
@@ -3571,9 +3576,45 @@ function setupFloatingChatDock() {
   });
 }
 
+function initHeroHighlightsPlaylist() {
+  const video = document.getElementById('hero-games-video');
+  if (!video) return;
+  const playlist = [
+    'assets/video/clip-aim.mp4',
+    'assets/video/match-val-cs2.mp4',
+    'assets/video/match-lol.mp4',
+    'assets/video/clip-comp.mp4',
+    'assets/video/match-fn.mp4',
+    'assets/video/clip-squad.mp4',
+    'assets/video/clip-win.mp4'
+  ];
+  let idx = 0;
+  let timer = null;
+
+  const advance = () => {
+    idx = (idx + 1) % playlist.length;
+    video.style.opacity = '0.25';
+    setTimeout(() => {
+      video.src = playlist[idx];
+      video.load();
+      video.play().catch(() => {});
+      video.style.opacity = '1';
+    }, 180);
+    clearTimeout(timer);
+    timer = setTimeout(advance, 5500);
+  };
+
+  video.addEventListener('ended', advance);
+  timer = setTimeout(advance, 5500);
+}
+
 function setupProfileForm() {
   setupProfileSubtabs();
   setupFloatingChatDock();
+  initHeroHighlightsPlaylist();
+  document.querySelectorAll('#mobile-bottom-nav .mobile-nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
   // 1. Subir imagen desde archivo local o URL
   document.getElementById('prof-avatar-file')?.addEventListener('change', async (e) => {
     const file = e.target.files && e.target.files[0];
