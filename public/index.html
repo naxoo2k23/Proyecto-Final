@@ -243,6 +243,21 @@
 
         <!-- SECCIÓN 1: BUSCADOR DE JUGADORES (LFG) -->
         <section id="section-lfg" class="app-section">
+          <!-- TABLÓN DE ANUNCIOS OFICIALES -->
+          <div id="announcements-board" class="announcements-board" style="display:none;">
+            <div class="announcements-board-header">
+              <div style="display:flex;align-items:center;gap:0.55rem;">
+                <span class="announcements-badge-icon">📢</span>
+                <div>
+                  <h2 style="font-family:var(--font-display);font-size:1rem;color:#fff;margin:0;">Tablón de Anuncios Oficiales</h2>
+                  <p style="font-size:0.74rem;color:var(--text-secondary);margin:0.1rem 0 0;">Avisos fijados de torneos, eventos y novedades de ENFA PLAY.</p>
+                </div>
+              </div>
+              <button type="button" id="btn-open-announcement-modal" class="btn btn-primary btn-sm" style="display:none;">+ Publicar Anuncio</button>
+            </div>
+            <div id="announcements-list" class="announcements-list"></div>
+          </div>
+
           <!-- PANEL DE JUGADORES COMPATIBLES -->
           <div id="ai-recommendations-panel" class="ai-rec-panel">
             <div class="ai-rec-header">
@@ -1448,6 +1463,40 @@
           </div>
         </div>
         <button type="submit" class="btn btn-primary" style="width:100%;">Guardar Resultado y Avanzar Llave</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: PUBLICAR ANUNCIO OFICIAL (SOLO ADMIN) -->
+  <div id="announcement-modal" class="modal-overlay">
+    <div class="modal-card" style="max-width:480px;">
+      <div class="modal-header">
+        <h3>Publicar Anuncio Oficial</h3>
+        <button type="button" id="announcement-close-btn" class="btn-close">&times;</button>
+      </div>
+      <form id="announcement-form">
+        <div class="form-group">
+          <label class="form-label" for="ann-title">Título</label>
+          <input type="text" id="ann-title" class="form-control" maxlength="130" placeholder="Ej. Inscripciones abiertas Copa Valorant" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="ann-category">Categoría</label>
+          <select id="ann-category" class="form-select">
+            <option value="INFO">Información</option>
+            <option value="TORNEO">Torneo</option>
+            <option value="EVENTO">Evento</option>
+            <option value="MANTENIMIENTO">Mantenimiento</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="ann-content">Mensaje</label>
+          <textarea id="ann-content" class="form-textarea" rows="3" maxlength="480" placeholder="Escribe los detalles del aviso para toda la comunidad..." required></textarea>
+        </div>
+        <div class="form-group" style="display:flex;align-items:center;gap:0.5rem;">
+          <input type="checkbox" id="ann-pinned" checked>
+          <label for="ann-pinned" style="font-size:0.82rem;color:var(--text-secondary);cursor:pointer;">Fijar arriba en el tablón</label>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Publicar Anuncio</button>
       </form>
     </div>
   </div>

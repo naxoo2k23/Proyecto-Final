@@ -1232,6 +1232,98 @@ async function openPublicProfile(username) {
   }
 }
 
+async function loadAnnouncements() {
+  const board = document.getElementById('announcements-board');
+  const listEl = document.getElementById('announcements-list');
+  const addBtn = document.getElementById('btn-open-announcement-modal');
+  if (!board || !listEl) return;
+
+  const isAdmin = String(state.currentUser?.role || '').toUpperCase() === 'ADMIN';
+  if (addBtn) addBtn.style.display = isAdmin ? '' : 'none';
+
+  try {
+    const items = await API.getAnnouncements();
+    if (!Array.isArray(items) || items.length === 0) {
+      if (isAdmin) {
+        board.style.display = 'block';
+        listEl.innerHTML = '<div style="font-size:0.8rem;color:var(--text-muted);padding:0.5rem 0;">No hay anuncios publicados todavía. Usa "+ Publicar Anuncio" para fijar un aviso.</div>';
+      } else {
+        board.style.display = 'none';
+      }
+      return;
+    }
+
+    board.style.display = 'block';
+    listEl.innerHTML = items.map(a => {
+      const catKey = String(a.category || 'INFO').toLowerCase();
+      return `
+        <article class="announcement-card">
+          <div class="announcement-card-top">
+            <span class="announcement-cat ${escapeHtml(catKey)}">${escapeHtml(a.category || 'INFO')}</span>
+            <div style="display:flex;align-items:center;gap:0.4rem;">
+              ${a.pinned ? '<span style="font-size:0.68rem;color:#fbbf24;">📌 Fijado</span>' : ''}
+              ${isAdmin ? `<button type="button" class="btn btn-secondary btn-sm btn-del-announcement" data-id="${escapeHtml(a.id)}" style="padding:0.12rem 0.42rem;font-size:0.68rem;" title="Eliminar anuncio">&times;</button>` : ''}
+            </div>
+          </div>
+          <h4>${escapeHtml(a.title)}</h4>
+          <p>${escapeHtml(a.content)}</p>
+          <div class="announcement-meta">
+            <span>Por @${escapeHtml(a.authorUsername || 'Admin')}</span>
+            <span>${escapeHtml((a.createdAt || '').slice(0, 10))}</span>
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    if (isAdmin) {
+      listEl.querySelectorAll('.btn-del-announcement').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const res = await API.deleteAnnouncement(btn.dataset.id);
+          if (res.ok) {
+            showToast('Anuncio eliminado.');
+            loadAnnouncements();
+          }
+        });
+      });
+    }
+  } catch (e) {
+    if (!isAdmin) board.style.display = 'none';
+  }
+}
+
+document.getElementById('btn-open-announcement-modal')?.addEventListener('click', () => {
+  const modal = document.getElementById('announcement-modal');
+  if (modal) modal.style.display = 'flex';
+});
+
+document.getElementById('announcement-close-btn')?.addEventListener('click', () => {
+  const modal = document.getElementById('announcement-modal');
+  if (modal) modal.style.display = 'none';
+});
+
+document.getElementById('announcement-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const title = document.getElementById('ann-title')?.value?.trim() || '';
+  const category = document.getElementById('ann-category')?.value || 'INFO';
+  const content = document.getElementById('ann-content')?.value?.trim() || '';
+  const pinned = Boolean(document.getElementById('ann-pinned')?.checked);
+  if (!title || !content) return;
+  try {
+    const { ok, data } = await API.createAnnouncement({ title, category, content, pinned });
+    if (!ok) {
+      showToast((data && data.error) || 'No se pudo publicar el anuncio.', true);
+      return;
+    }
+    e.target.reset();
+    const modal = document.getElementById('announcement-modal');
+    if (modal) modal.style.display = 'none';
+    showToast('Anuncio oficial publicado.');
+    loadAnnouncements();
+  } catch (err) {
+    showToast('Error al publicar el anuncio.', true);
+  }
+});
+
 async function loadCommunityClipsFeed() {
   const grid = document.getElementById('community-clips-grid');
   if (!grid) return;
@@ -1288,6 +1380,7 @@ async function loadCommunityClipsFeed() {
 }
 
 async function loadLfgPlayers() {
+  loadAnnouncements();
   loadCommunityClipsFeed();
   const container = document.getElementById('players-grid');
   if (!container) return;

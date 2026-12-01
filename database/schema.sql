@@ -333,3 +333,14 @@ CREATE TABLE IF NOT EXISTS user_notifications (
 CREATE INDEX IF NOT EXISTS idx_clips_user ON player_clips(user_id);
 CREATE INDEX IF NOT EXISTS idx_clip_comments_clip ON clip_comments(clip_id);
 CREATE INDEX IF NOT EXISTS idx_notif_user ON user_notifications(user_id, is_read);
+
+-- 22. TABLÓN DE ANUNCIOS OFICIALES
+CREATE TABLE IF NOT EXISTS community_announcements (
+    id VARCHAR(36) PRIMARY KEY,
+    title VARCHAR(140) NOT NULL,
+    content VARCHAR(500) NOT NULL,
+    category VARCHAR(30) DEFAULT 'INFO',
+    pinned INTEGER DEFAULT 1,
+    author_username VARCHAR(60) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

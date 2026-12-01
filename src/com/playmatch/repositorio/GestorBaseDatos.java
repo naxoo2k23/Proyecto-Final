@@ -355,6 +355,12 @@ public class GestorBaseDatos {
                            "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, " +
                            "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE);");
             }
+            if (!existeTablaSql(conn, "community_announcements")) {
+                st.execute("CREATE TABLE IF NOT EXISTS community_announcements (" +
+                           "id VARCHAR(36) PRIMARY KEY, title VARCHAR(140) NOT NULL, content VARCHAR(500) NOT NULL, " +
+                           "category VARCHAR(30) DEFAULT 'INFO', pinned INTEGER DEFAULT 1, " +
+                           "author_username VARCHAR(60) NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);");
+            }
             st.execute("UPDATE player_profiles SET equipped_title = 'Héroe de Internet' WHERE equipped_title = 'Jugador Activo';");
             // Migrar avatares robots antiguos al nuevo avatar SVG propio /api/avatar
             try (PreparedStatement pu = conn.prepareStatement("SELECT id, username FROM users WHERE avatar_url IS NULL OR avatar_url = '' OR avatar_url LIKE '%dicebear.com/7.x/bottts%'");
@@ -602,7 +608,11 @@ public class GestorBaseDatos {
                 "title VARCHAR(140) NOT NULL, body VARCHAR(260) DEFAULT '', actor_username VARCHAR(60) DEFAULT '', " +
                 "link_tab VARCHAR(30) DEFAULT '', link_id VARCHAR(64) DEFAULT '', is_read INTEGER DEFAULT 0, " +
                 "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, " +
-                "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE);";
+                "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE);" +
+                "CREATE TABLE IF NOT EXISTS community_announcements (" +
+                "id VARCHAR(36) PRIMARY KEY, title VARCHAR(140) NOT NULL, content VARCHAR(500) NOT NULL, " +
+                "category VARCHAR(30) DEFAULT 'INFO', pinned INTEGER DEFAULT 1, " +
+                "author_username VARCHAR(60) NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);";
     }
 
     private void sembrarDatosInicialesSiVacio(Connection conn) throws SQLException {
@@ -4692,6 +4702,80 @@ public class GestorBaseDatos {
             );
         }
         return obtenerDetalleClip(cid, username);
+    }
+
+    public List<Map<String, Object>> listarAnuncios(int limit) {
+        int lim = Math.max(1, Math.min(limit, 20));
+        List<Map<String, Object>> out = new ArrayList<>();
+        String sql = "SELECT id, title, content, category, pinned, author_username, created_at " +
+                     "FROM community_announcements ORDER BY pinned DESC, created_at DESC LIMIT ?";
+        try (Connection conn = abrirConexion();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, lim);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Map<String, Object> row = new LinkedHashMap<>();
+                    row.put("id", rs.getString("id"));
+                    row.put("title", nullSafe(rs.getString("title")));
+                    row.put("content", nullSafe(rs.getString("content")));
+                    row.put("category", nullSafe(rs.getString("category")));
+                    row.put("pinned", rs.getInt("pinned") == 1);
+                    row.put("authorUsername", nullSafe(rs.getString("author_username")));
+                    row.put("createdAt", limpiarTimestamp(rs.getString("created_at")));
+                    out.add(row);
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("[DB] Error listando anuncios: " + e.getMessage());
+        }
+        return out;
+    }
+
+    public synchronized Map<String, Object> crearAnuncio(String title, String content, String category,
+                                                         boolean pinned, String authorUsername) {
+        String cleanTitle = title != null ? title.trim() : "";
+        String cleanContent = content != null ? content.trim() : "";
+        if (cleanTitle.isEmpty()) throw new IllegalArgumentException("Ingresa un título para el anuncio.");
+        if (cleanContent.isEmpty()) throw new IllegalArgumentException("Ingresa el contenido del anuncio.");
+        if (cleanTitle.length() > 130) cleanTitle = cleanTitle.substring(0, 130);
+        if (cleanContent.length() > 480) cleanContent = cleanContent.substring(0, 480);
+        String cat = category != null ? category.trim().toUpperCase(Locale.ROOT) : "INFO";
+        if (!cat.equals("TORNEO") && !cat.equals("EVENTO") && !cat.equals("MANTENIMIENTO") && !cat.equals("INFO")) {
+            cat = "INFO";
+        }
+        String id = "ann-" + UUID.randomUUID().toString().substring(0, 8);
+        try (Connection conn = abrirConexion();
+             PreparedStatement ps = conn.prepareStatement(
+                     "INSERT INTO community_announcements (id, title, content, category, pinned, author_username) VALUES (?, ?, ?, ?, ?, ?)")) {
+            ps.setString(1, id);
+            ps.setString(2, cleanTitle);
+            ps.setString(3, cleanContent);
+            ps.setString(4, cat);
+            ps.setInt(5, pinned ? 1 : 0);
+            ps.setString(6, authorUsername != null ? authorUsername.trim() : "Admin");
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException("Error creando anuncio", e);
+        }
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("id", id);
+        row.put("title", cleanTitle);
+        row.put("content", cleanContent);
+        row.put("category", cat);
+        row.put("pinned", pinned);
+        row.put("authorUsername", authorUsername != null ? authorUsername.trim() : "Admin");
+        return row;
+    }
+
+    public synchronized boolean eliminarAnuncio(String id) {
+        if (id == null || id.trim().isEmpty()) return false;
+        try (Connection conn = abrirConexion();
+             PreparedStatement ps = conn.prepareStatement("DELETE FROM community_announcements WHERE id = ?")) {
+            ps.setString(1, id.trim());
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            return false;
+        }
     }
 
     private String limpiarTimestamp(String raw) {

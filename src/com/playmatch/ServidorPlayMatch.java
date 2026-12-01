@@ -233,6 +233,7 @@ public class ServidorPlayMatch {
         servidor.createContext("/api/games", new ManejadorJuegos(db));
         servidor.createContext("/api/users", new ManejadorUsuarios(db));
         servidor.createContext("/api/notifications", new ManejadorNotificaciones(db));
+        servidor.createContext("/api/announcements", new ManejadorAnuncios(db));
         servidor.createContext("/api/players", new ManejadorJugadores(db));
         servidor.createContext("/api/recommendations", new ManejadorRecomendaciones(db));
         servidor.createContext("/api/auth", new ManejadorAutenticacion(db));
@@ -931,6 +932,62 @@ public class ServidorPlayMatch {
                 }
             } catch (Exception e) {
                 enviarError(exchange, 500, "Error procesando usuarios: " + e.getMessage());
+            }
+        }
+    }
+
+    static class ManejadorAnuncios implements HttpHandler {
+        private final GestorBaseDatos db;
+        public ManejadorAnuncios(GestorBaseDatos db) { this.db = db; }
+
+        @Override
+        public void handle(HttpExchange exchange) throws IOException {
+            agregarCabecerasCors(exchange);
+            String metodo = exchange.getRequestMethod();
+            if ("OPTIONS".equalsIgnoreCase(metodo)) {
+                enviarRespuesta(exchange, 204, "");
+                return;
+            }
+            try {
+                if ("GET".equalsIgnoreCase(metodo)) {
+                    enviarRespuestaJson(exchange, 200, JsonUtils.toJson(db.listarAnuncios(10)));
+                    return;
+                }
+                Usuario authUser = autenticarBearer(exchange, db);
+                if (authUser == null) {
+                    enviarError(exchange, 401, "Sesión requerida.");
+                    return;
+                }
+                if (!"ADMIN".equalsIgnoreCase(authUser.getRol())) {
+                    enviarError(exchange, 403, "Solo los administradores pueden gestionar anuncios oficiales.");
+                    return;
+                }
+                if ("POST".equalsIgnoreCase(metodo)) {
+                    Map<String, String> datos = JsonUtils.parseSimpleJsonObject(leerCuerpo(exchange));
+                    try {
+                        boolean pinned = !"false".equalsIgnoreCase(datos.get("pinned"));
+                        Map<String, Object> created = db.crearAnuncio(
+                                datos.get("title"),
+                                datos.get("content"),
+                                datos.get("category"),
+                                pinned,
+                                authUser.getUsername()
+                        );
+                        enviarRespuestaJson(exchange, 201, JsonUtils.toJson(created));
+                    } catch (IllegalArgumentException iae) {
+                        enviarError(exchange, 400, iae.getMessage());
+                    }
+                    return;
+                }
+                if ("DELETE".equalsIgnoreCase(metodo)) {
+                    Map<String, String> params = parseQueryParams(exchange.getRequestURI().getRawQuery());
+                    boolean ok = db.eliminarAnuncio(params.get("id"));
+                    enviarRespuestaJson(exchange, ok ? 200 : 404, ok ? "{\"deleted\":true}" : "{\"error\":\"Anuncio no encontrado.\"}");
+                    return;
+                }
+                enviarError(exchange, 405, "Método no permitido.");
+            } catch (Exception e) {
+                enviarError(exchange, 500, "Error en anuncios: " + e.getMessage());
             }
         }
     }

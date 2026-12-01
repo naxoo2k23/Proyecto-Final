@@ -265,6 +265,25 @@ const API = {
     });
   },
 
+  async getAnnouncements() {
+    const { data } = await this.requestJson('/api/announcements');
+    return Array.isArray(data) ? data : [];
+  },
+
+  async createAnnouncement(payload) {
+    return this.requestJson('/api/announcements', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async deleteAnnouncement(id) {
+    return this.requestJson(`/api/announcements?id=${encodeURIComponent(id)}`, {
+      method: 'DELETE'
+    });
+  },
+
   async addPlayerClip(username, title, clipUrl, game = 'valorant') {
     return this.requestJson('/api/players/clips', {
       method: 'POST',
