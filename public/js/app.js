@@ -31,7 +31,7 @@ const state = {
   selectedGameFilter: 'all',
   selectedToxicFilter: '',
   globalSearch: '',
-  selectedTournamentId: 't-3',
+  selectedTournamentId: 't-uni-2026',
   activeChannel: 'global',
   chatMode: 'dm',
   igInboxTab: 'chats',
@@ -1613,7 +1613,8 @@ async function loadTournaments() {
 
     tournaments.forEach(t => {
       const card = document.createElement('div');
-      card.className = 'tournament-card';
+      card.className = `tournament-card${t.id === state.selectedTournamentId ? ' active-tournament' : ''}`;
+      card.dataset.tid = t.id;
       const coverUrl = getGameCoverArtwork(t.game);
       const statusLabel = t.status === 'FINISHED' ? 'Finalizado' : (t.status === 'IN_PROGRESS' ? 'En Curso' : 'Inscripción Abierta');
       const statusCls = t.status === 'FINISHED' ? 'finished' : (t.status === 'IN_PROGRESS' ? 'progress' : 'open');
@@ -1663,6 +1664,9 @@ async function loadTournaments() {
 
 async function renderTournamentBracket(tournamentId) {
   state.selectedTournamentId = tournamentId;
+  document.querySelectorAll('#tournaments-grid .tournament-card').forEach(c => {
+    c.classList.toggle('active-tournament', c.dataset.tid === tournamentId);
+  });
   const bracketContainer = document.getElementById('bracket-view');
   if (!bracketContainer) return;
 
@@ -1707,6 +1711,39 @@ async function renderTournamentBracket(tournamentId) {
       </div>
     `;
 
+    const allMatches = Array.isArray(t.matches) ? t.matches : [];
+    const totalM = allMatches.length;
+    const finishedM = allMatches.filter(m => m.status === 'FINISHED').length;
+    const hasMatches = totalM > 0;
+    const hasWinner = allMatches.some(m => m.roundName && m.roundName.toLowerCase().includes('final') && !m.roundName.toLowerCase().includes('semi') && !m.roundName.toLowerCase().includes('cuarto') && m.winner);
+    const activePhase = hasWinner ? 4 : (hasMatches ? 3 : (regCount >= 2 ? 2 : 1));
+    const currentStageLabel = hasWinner
+      ? 'Torneo Finalizado'
+      : (hasMatches
+        ? (allMatches.find(m => m.status !== 'FINISHED')?.roundName || 'En Juego')
+        : 'Inscripciones / Check-in');
+    const regNames = Array.isArray(t.registeredTeams) ? t.registeredTeams : [];
+    const progressDashboardHtml = `
+      <div class="tournament-progress-dashboard">
+        <div class="tournament-phase-stepper">
+          <div class="t-phase-step ${activePhase > 1 ? 'done' : (activePhase === 1 ? 'active' : '')}"><span>1</span>Inscripción</div>
+          <div class="t-phase-line ${activePhase > 1 ? 'done' : ''}"></div>
+          <div class="t-phase-step ${activePhase > 2 ? 'done' : (activePhase === 2 ? 'active' : '')}"><span>2</span>Check-in</div>
+          <div class="t-phase-line ${activePhase > 2 ? 'done' : ''}"></div>
+          <div class="t-phase-step ${activePhase > 3 ? 'done' : (activePhase === 3 ? 'active' : '')}"><span>3</span>Llaves en Vivo</div>
+          <div class="t-phase-line ${activePhase > 3 ? 'done' : ''}"></div>
+          <div class="t-phase-step ${activePhase === 4 ? 'done active' : ''}"><span>4</span>Campeón</div>
+        </div>
+        <div class="tournament-kpi-row">
+          <div class="t-kpi-box"><span>Fase Actual</span><strong>${escapeHtml(currentStageLabel)}</strong></div>
+          <div class="t-kpi-box"><span>Partidas Jugadas</span><strong>${hasMatches ? `${finishedM} / ${totalM}` : 'Pendiente sorteo'}</strong></div>
+          <div class="t-kpi-box"><span>Organizador</span><strong>${escapeHtml(t.organizer || 'ENFA PLAY')}</strong></div>
+        </div>
+        ${t.rules ? `<div class="tournament-rules-strip"><strong>Reglamento:</strong> ${escapeHtml(t.rules)}</div>` : ''}
+        ${regNames.length > 0 ? `<div class="tournament-teams-strip">${regNames.map(nm => `<span class="t-team-badge">${escapeHtml(nm)}</span>`).join('')}</div>` : ''}
+      </div>
+    `;
+
     const genBtn = document.getElementById('btn-generate-bracket');
     if (genBtn) {
       const canGen = canManage && (!t.matches || t.matches.length === 0) && Number(t.registeredTeamsCount) >= 2;
@@ -1747,6 +1784,7 @@ async function renderTournamentBracket(tournamentId) {
 
       bracketContainer.innerHTML = `
         ${tournamentHeroHtml}
+        ${progressDashboardHtml}
         <div style="padding:1.5rem;text-align:center;color:var(--text-muted);font-size:0.85rem;">
           Llaves pendientes de sorteo (${Number(t.registeredTeamsCount)} de ${Number(t.maxTeams)} equipos inscritos · Check-in: <strong style="color:#fff;">${checkedCount}/${regs.length}</strong>).
           ${regsHtml}
@@ -1838,6 +1876,7 @@ async function renderTournamentBracket(tournamentId) {
 
     bracketContainer.innerHTML = `
       ${tournamentHeroHtml}
+      ${progressDashboardHtml}
       ${podiumHtml}
       <div class="bracket-container ${totalR >= 3 ? 'wide-bracket' : ''}">
         ${roundsHtml}

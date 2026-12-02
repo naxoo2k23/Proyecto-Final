@@ -623,6 +623,7 @@ public class GestorBaseDatos {
                 limpiarCuentasDemoPrehechas(conn);
             }
             asegurarCuentaAdminPrincipal(conn);
+            asegurarTorneosUniversitariosYComunitarios(conn);
             return;
         }
 
@@ -653,6 +654,122 @@ public class GestorBaseDatos {
             conn.setAutoCommit(prevAutoCommit);
         }
         asegurarCuentaAdminPrincipal(conn);
+        asegurarTorneosUniversitariosYComunitarios(conn);
+    }
+
+    private void asegurarTorneosUniversitariosYComunitarios(Connection conn) {
+        try {
+            String sqlT = "INSERT INTO tournaments (id, title, game_id, organizer_id, organizer_name, prize_pool, format, max_teams, start_date, status, rules, banner_url) " +
+                          "VALUES (?, ?, ?, 'u-1', ?, ?, 'SINGLE_ELIMINATION', ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING";
+            Object[][] nuevosTorneos = {
+                {"t-uni-2026", "Copa de Universidades Chile 2026 · Valorant", "g-val", "Federación Universitaria Esports",
+                 "$350.000 CLP + Becas Periféricos", 8, "12 de Diciembre, 19:00 hrs", "IN_PROGRESS",
+                 "Torneo Interuniversitario 5v5. Bo1 en Cuartos y Semifinales; Gran Final Bo3. Representantes universitarios verificados.",
+                 "/assets/games/valorant.jpg"},
+                {"t-lol-2026", "Copa Invierno League of Legends · LAS", "g-lol", "ENFA PLAY Arena",
+                 "$180.000 CLP + 5.000 RP", 8, "18 de Diciembre, 20:00 hrs", "OPEN_REGISTRATION",
+                 "Modo Torneo de Reclutamiento en servidor LAS. Tolerancia máxima 10 minutos.",
+                 "/assets/games/lol.jpg"},
+                {"t-wz-2026", "ENFA Warzone Resurgimiento Trio Cup", "g-wz", "ENFA PLAY Competitive",
+                 "$220.000 CLP en Premios", 8, "21 de Diciembre, 21:30 hrs", "OPEN_REGISTRATION",
+                 "Formato tríos en Rebirth Island. Puntaje por posición y eliminaciones en 3 mapas.",
+                 "/assets/games/warzone.jpg"}
+            };
+            try (PreparedStatement ps = conn.prepareStatement(sqlT)) {
+                for (Object[] t : nuevosTorneos) {
+                    ps.setString(1, (String) t[0]);
+                    ps.setString(2, (String) t[1]);
+                    ps.setString(3, (String) t[2]);
+                    ps.setString(4, (String) t[3]);
+                    ps.setString(5, (String) t[4]);
+                    ps.setInt(6, (Integer) t[5]);
+                    ps.setString(7, (String) t[6]);
+                    ps.setString(8, (String) t[7]);
+                    ps.setString(9, (String) t[8]);
+                    ps.setString(10, (String) t[9]);
+                    ps.executeUpdate();
+                }
+            }
+
+            String sqlTeam = "INSERT INTO teams (id, name, tag, captain_id) VALUES (?, ?, ?, 'u-1') ON CONFLICT DO NOTHING";
+            Object[][] uniTeams = {
+                {"tm-uni-1", "UC Esports", "UC"},
+                {"tm-uni-2", "U. de Chile Wolves", "UCH"},
+                {"tm-uni-3", "USACH Cyber", "USACH"},
+                {"tm-uni-4", "UTFSM Sansanos", "USM"},
+                {"tm-uni-5", "UDD Phoenix", "UDD"},
+                {"tm-uni-6", "UNAB Titans", "UNAB"},
+                {"tm-uni-7", "UDP Hawks", "UDP"},
+                {"tm-uni-8", "Duoc UC Gaming", "DUOC"}
+            };
+            try (PreparedStatement ps = conn.prepareStatement(sqlTeam)) {
+                for (Object[] tm : uniTeams) {
+                    ps.setString(1, (String) tm[0]);
+                    ps.setString(2, (String) tm[1]);
+                    ps.setString(3, (String) tm[2]);
+                    ps.executeUpdate();
+                }
+            }
+
+            String sqlReg = "INSERT INTO tournament_registrations (id, tournament_id, team_id, seed_number, checked_in) VALUES (?, ?, ?, ?, 1) ON CONFLICT DO NOTHING";
+            Object[][] regs = {
+                {"tr-uni-1", "t-uni-2026", "tm-uni-1", 1}, {"tr-uni-2", "t-uni-2026", "tm-uni-2", 2},
+                {"tr-uni-3", "t-uni-2026", "tm-uni-3", 3}, {"tr-uni-4", "t-uni-2026", "tm-uni-4", 4},
+                {"tr-uni-5", "t-uni-2026", "tm-uni-5", 5}, {"tr-uni-6", "t-uni-2026", "tm-uni-6", 6},
+                {"tr-uni-7", "t-uni-2026", "tm-uni-7", 7}, {"tr-uni-8", "t-uni-2026", "tm-uni-8", 8},
+                {"tr-lol-1", "t-lol-2026", "tm-uni-2", 1}, {"tr-lol-2", "t-lol-2026", "tm-uni-4", 2},
+                {"tr-lol-3", "t-lol-2026", "tm-uni-6", 3}, {"tr-lol-4", "t-lol-2026", "tm-uni-8", 4},
+                {"tr-wz-1", "t-wz-2026", "tm-uni-1", 1}, {"tr-wz-2", "t-wz-2026", "tm-uni-3", 2},
+                {"tr-wz-3", "t-wz-2026", "tm-uni-5", 3}
+            };
+            try (PreparedStatement ps = conn.prepareStatement(sqlReg)) {
+                for (Object[] r : regs) {
+                    ps.setString(1, (String) r[0]);
+                    ps.setString(2, (String) r[1]);
+                    ps.setString(3, (String) r[2]);
+                    ps.setInt(4, (Integer) r[3]);
+                    ps.executeUpdate();
+                }
+            }
+
+            int uniMatchCount = 0;
+            try (PreparedStatement pc = conn.prepareStatement("SELECT COUNT(*) FROM tournament_matches WHERE tournament_id = 't-uni-2026'");
+                 ResultSet rs = pc.executeQuery()) {
+                if (rs.next()) uniMatchCount = rs.getInt(1);
+            }
+            if (uniMatchCount == 0) {
+                String sqlM = "INSERT INTO tournament_matches (id, tournament_id, round_name, round_index, match_order, next_match_order, next_slot, team1_name, team2_name, score_team1, score_team2, winner_name, status) " +
+                              "VALUES (?, 't-uni-2026', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING";
+                Object[][] matches = {
+                    {"m-uni-1", "Cuartos de Final", 1, 1, 5, 1, "UC Esports", "UNAB Titans", 13, 8, "UC Esports", "FINISHED"},
+                    {"m-uni-2", "Cuartos de Final", 1, 2, 5, 2, "UTFSM Sansanos", "UDD Phoenix", 13, 11, "UTFSM Sansanos", "FINISHED"},
+                    {"m-uni-3", "Cuartos de Final", 1, 3, 6, 1, "U. de Chile Wolves", "UDP Hawks", 13, 6, "U. de Chile Wolves", "FINISHED"},
+                    {"m-uni-4", "Cuartos de Final", 1, 4, 6, 2, "Duoc UC Gaming", "USACH Cyber", 13, 10, "Duoc UC Gaming", "FINISHED"},
+                    {"m-uni-5", "Semifinal 1", 2, 5, 7, 1, "UC Esports", "UTFSM Sansanos", 13, 9, "UC Esports", "FINISHED"},
+                    {"m-uni-6", "Semifinal 2", 2, 6, 7, 2, "U. de Chile Wolves", "Duoc UC Gaming", 0, 0, null, "SCHEDULED"},
+                    {"m-uni-7", "Gran Final", 3, 7, 0, 0, "UC Esports", "Por definir", 0, 0, null, "SCHEDULED"}
+                };
+                try (PreparedStatement ps = conn.prepareStatement(sqlM)) {
+                    for (Object[] m : matches) {
+                        ps.setString(1, (String) m[0]);
+                        ps.setString(2, (String) m[1]);
+                        ps.setInt(3, (Integer) m[2]);
+                        ps.setInt(4, (Integer) m[3]);
+                        ps.setInt(5, (Integer) m[4]);
+                        ps.setInt(6, (Integer) m[5]);
+                        ps.setString(7, (String) m[6]);
+                        ps.setString(8, (String) m[7]);
+                        ps.setInt(9, (Integer) m[8]);
+                        ps.setInt(10, (Integer) m[9]);
+                        ps.setString(11, (String) m[10]);
+                        ps.setString(12, (String) m[11]);
+                        ps.executeUpdate();
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("[DB] Aviso asegurando torneos universitarios: " + e.getMessage());
+        }
     }
 
     private void asegurarCuentaAdminPrincipal(Connection conn) {

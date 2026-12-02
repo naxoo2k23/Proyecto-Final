@@ -6629,3 +6629,144 @@ body.theme-oled .lobbies-panel {
   font-size: 0.72rem;
   color: var(--text-secondary);
 }
+
+/* =========================================================================
+   DASHBOARD DE PROGRESO PROFESIONAL DE TORNEOS
+   ========================================================================= */
+.tournament-card.active-tournament {
+  border-color: rgba(244, 63, 94, 0.72) !important;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45), 0 0 22px rgba(244, 63, 94, 0.24) !important;
+}
+
+.tournament-progress-dashboard {
+  background: rgba(12, 16, 28, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 1rem 1.15rem;
+  margin-bottom: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.tournament-phase-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.t-phase-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.t-phase-step span {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.t-phase-step.done {
+  color: #34d399;
+}
+
+.t-phase-step.done span {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: rgba(52, 211, 153, 0.55);
+  color: #34d399;
+}
+
+.t-phase-step.active {
+  color: #ffffff;
+}
+
+.t-phase-step.active span {
+  background: linear-gradient(135deg, #e11d48, #f43f5e);
+  border-color: #fda4af;
+  color: #ffffff;
+  box-shadow: 0 0 12px rgba(244, 63, 94, 0.55);
+}
+
+.t-phase-line {
+  flex: 1;
+  min-width: 18px;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.09);
+  border-radius: 99px;
+}
+
+.t-phase-line.done {
+  background: linear-gradient(90deg, #10b981, #34d399);
+}
+
+.tournament-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.t-kpi-box {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 10px;
+  padding: 0.55rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.t-kpi-box span {
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.t-kpi-box strong {
+  font-size: 0.84rem;
+  color: #f8fafc;
+}
+
+.tournament-rules-strip {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.025);
+  border-left: 3px solid #f43f5e;
+  padding: 0.45rem 0.75rem;
+  border-radius: 0 8px 8px 0;
+}
+
+.tournament-teams-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.t-team-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #e2e8f0;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+}
+
+@media (max-width: 720px) {
+  .tournament-kpi-row {
+    grid-template-columns: 1fr;
+  }
+}
