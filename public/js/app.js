@@ -1847,7 +1847,9 @@ async function loadLeaderboard() {
         <div class="leaderboard-row ${frameInfo.cls}">
           <span class="leaderboard-pos ${topCls}">#${pos}</span>
           <div style="display:flex;align-items:center;gap:0.6rem;min-width:0;">
-            <img src="${escapeHtml(row.avatarUrl || defaultAvatarUrl(row.username))}" alt="${escapeHtml(row.username)}" style="width:34px;height:34px;border-radius:50%;object-fit:cover;">
+            <span class="lb-avatar-ring">
+              <img src="${escapeHtml(row.avatarUrl || defaultAvatarUrl(row.username))}" alt="${escapeHtml(row.username)}" style="width:34px;height:34px;border-radius:50%;object-fit:cover;display:block;">
+            </span>
             <div style="min-width:0;">
               <strong class="clickable-player-handle" data-profile-user="${escapeHtml(row.username)}" style="color:#fff;font-size:0.88rem;display:flex;align-items:center;gap:0.35rem;flex-wrap:wrap;">
                 <span class="presence-dot-mini ${pInfo.cls}" data-presence-user="${escapeHtml(row.username)}"></span>
@@ -2652,8 +2654,11 @@ async function fetchAndRenderChat() {
       const item = document.createElement('div');
       item.className = `message-card ${isMe ? 'own' : ''}`;
       const presCls = !isSys ? `presence-halo-${getPresenceInfo(m.sender).cls}` : '';
+      const cachedPlayer = !isSys ? (state.allPlayersCache || []).find(p => p.username && p.username.toLowerCase() === m.sender.toLowerCase()) : null;
+      const frameKey = cachedPlayer ? String(cachedPlayer.cardFrame || '').toUpperCase() : '';
+      const chatFrameCls = frameKey === 'CHALLENGER' ? 'avatar-frame-challenger' : (frameKey === 'DIAMOND' ? 'avatar-frame-diamond' : '');
       item.innerHTML = `
-        <img src="${escapeHtml(m.avatar)}" class="msg-avatar-img ${presCls} ${!isSys ? 'clickable-player-handle' : ''}" ${!isSys ? `data-profile-user="${escapeHtml(m.sender)}"` : ''} alt="${escapeHtml(m.sender)}">
+        <img src="${escapeHtml(m.avatar)}" class="msg-avatar-img ${presCls} ${chatFrameCls} ${!isSys ? 'clickable-player-handle' : ''}" ${!isSys ? `data-profile-user="${escapeHtml(m.sender)}"` : ''} alt="${escapeHtml(m.sender)}">
         <div class="msg-body-wrapper">
           <div class="msg-meta-line">
             <strong class="${!isSys ? 'clickable-player-handle' : ''}" ${!isSys ? `data-profile-user="${escapeHtml(m.sender)}"` : ''}>${escapeHtml(m.sender)}</strong>

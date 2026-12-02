@@ -6393,3 +6393,74 @@ body {
   z-index: 0;
   filter: saturate(1.12) brightness(0.62);
 }
+
+/* =========================================================================
+   MARCOS ANIMADOS SUTILES EN AVATARES DE RANGO ALTO (DIAMANTE / RETADOR)
+   ========================================================================= */
+@keyframes avatarConicSpin {
+  to { transform: rotate(360deg); }
+}
+
+.lb-avatar-ring {
+  position: relative;
+  display: inline-flex;
+  border-radius: 50%;
+  padding: 2px;
+  flex-shrink: 0;
+}
+
+.card-frame-diamond .profile-avatar-frame,
+.card-frame-diamond .player-avatar-wrap,
+.leaderboard-row.card-frame-diamond .lb-avatar-ring {
+  position: relative;
+}
+
+.card-frame-diamond .profile-avatar-frame::after,
+.card-frame-diamond .player-avatar-wrap::after,
+.leaderboard-row.card-frame-diamond .lb-avatar-ring::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, #38bdf8, #818cf8, #e0f2fe, #38bdf8);
+  z-index: -1;
+  animation: avatarConicSpin 4.5s linear infinite;
+  opacity: 0.9;
+}
+
+.card-frame-challenger .profile-avatar-frame,
+.card-frame-challenger .player-avatar-wrap,
+.leaderboard-row.card-frame-challenger .lb-avatar-ring {
+  position: relative;
+}
+
+.card-frame-challenger .profile-avatar-frame::after,
+.card-frame-challenger .player-avatar-wrap::after,
+.leaderboard-row.card-frame-challenger .lb-avatar-ring::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, #fbbf24, #38bdf8, #fde68a, #f59e0b, #fbbf24);
+  z-index: -1;
+  animation: avatarConicSpin 3.6s linear infinite;
+  opacity: 0.95;
+}
+
+@keyframes chatFramePulseDiamond {
+  0%, 100% { box-shadow: 0 0 0 2px #38bdf8, 0 0 12px rgba(56, 189, 248, 0.65); }
+  50% { box-shadow: 0 0 0 2px #818cf8, 0 0 16px rgba(129, 140, 248, 0.8); }
+}
+
+@keyframes chatFramePulseChallenger {
+  0%, 100% { box-shadow: 0 0 0 2px #fbbf24, 0 0 12px rgba(251, 191, 36, 0.72); }
+  50% { box-shadow: 0 0 0 2px #38bdf8, 0 0 16px rgba(56, 189, 248, 0.8); }
+}
+
+.msg-avatar-img.avatar-frame-diamond {
+  animation: chatFramePulseDiamond 3s ease-in-out infinite;
+}
+
+.msg-avatar-img.avatar-frame-challenger {
+  animation: chatFramePulseChallenger 2.8s ease-in-out infinite;
+}
