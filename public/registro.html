@@ -14,83 +14,53 @@
 </head>
 <body style="margin:0;">
 
-  <div class="auth-split-wrapper">
-    <div class="auth-split-shell">
+  <div class="login-video-stage">
+    <!-- VIDEO DE HIGHLIGHTS DE JUEGOS DE FONDO -->
+    <video class="reg-bg-video" autoplay muted loop playsinline preload="auto" poster="assets/video/hero-edit-poster.jpg" aria-hidden="true">
+      <source src="assets/video/enfa-pro-highlight.mp4" type="video/mp4">
+    </video>
+    <div class="login-video-overlay"></div>
 
-      <!-- PANEL IZQUIERDO: SHOWCASE DE MARCA Y NUEVO LOGO -->
-      <div class="auth-showcase">
-        <div class="auth-showcase-content">
-          <a href="login.html" class="pm-logo-link">
-            <div class="pm-logo-crest" style="width:46px;height:46px;">
-              <svg viewBox="0 0 64 64" fill="none" width="46" height="46">
-                <defs>
-                  <linearGradient id="pmS2Blue" x1="10" y1="6" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#1d4ed8"/>
-                    <stop offset="100%" stop-color="#1e3a8a"/>
-                  </linearGradient>
-                  <linearGradient id="pmS2Red" x1="12" y1="31" x2="54" y2="57" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#e11d48"/>
-                    <stop offset="100%" stop-color="#9f1239"/>
-                  </linearGradient>
-                  <linearGradient id="pmS2" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#f8fafc"/>
-                    <stop offset="50%" stop-color="#e11d48"/>
-                    <stop offset="100%" stop-color="#881337"/>
-                  </linearGradient>
-                </defs>
-                <path d="M32 3L57 14V38L32 61L7 38V14L32 3Z" fill="#09070a"/>
-                <path d="M10 15.5L32 6V31H10V15.5Z" fill="url(#pmS2Blue)"/>
-                <path d="M32 6L54 15.5V31H32V6Z" fill="#f8fafc"/>
-                <path d="M32 31L42.5 18.5L54 31H32Z" fill="#cbd5e1"/>
-                <path d="M10 31H54V37L32 57.5L10 37V31Z" fill="url(#pmS2Red)"/>
-                <path d="M21 12.2L22.9 17.1L28.1 17.3L24 20.5L25.4 25.6L21 22.7L16.6 25.6L18 20.5L13.9 17.3L19.1 17.1L21 12.2Z" fill="#ffffff"/>
-                <path d="M20 35.5L32 49.5L44 35.5L32 41.5L20 35.5Z" fill="#09070a"/>
-                <path d="M32 3L57 14V38L32 61L7 38V14L32 3Z" stroke="url(#pmS2)" stroke-width="2.6" stroke-linejoin="round"/>
-              </svg>
-            </div>
-            <div class="pm-logo-text-wrap">
-              <span class="pm-wordmark" style="font-size:1.45rem;">ENFA <span class="pm-wordmark-accent">PLAY</span></span>
-              <span class="pm-wordmark-sub">CHILEAN ESPORTS</span>
-            </div>
-          </a>
-
-          <h1 class="auth-showcase-title">Crea tu perfil<br>competitivo hoy.</h1>
-          <p class="auth-showcase-desc">
-            Tu cuenta, correo electrónico, número telefónico y juego principal quedan almacenados de forma permanente y segura en PostgreSQL.
-          </p>
-
-          <div class="auth-feature-list">
-            <div class="auth-feature-item">
-              <div class="auth-feature-icon">
-                <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-              </div>
-              <div>
-                <strong>Cifrado PBKDF2WithHmacSHA256</strong>
-                <span>Tu contraseña se almacena mediante hash criptográfico con sal única.</span>
-              </div>
-            </div>
-            <div class="auth-feature-item">
-              <div class="auth-feature-icon">
-                <svg class="icon" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
-              </div>
-              <div>
-                <strong>Contacto Verificado para Torneos</strong>
-                <span>Registra tu correo y número de teléfono para coordinación oficial de partidas.</span>
-              </div>
-            </div>
-          </div>
+    <div class="login-center-container">
+      <!-- LOGO DE ENFA PLAY FLOTANTE SOBRE EL REGISTRO -->
+      <a href="login.html" class="login-brand-hero">
+        <div class="pm-logo-crest login-brand-crest">
+          <svg viewBox="0 0 64 64" fill="none" width="44" height="44">
+            <defs>
+              <linearGradient id="pmS2Blue" x1="10" y1="6" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#1d4ed8"/>
+                <stop offset="100%" stop-color="#1e3a8a"/>
+              </linearGradient>
+              <linearGradient id="pmS2Red" x1="12" y1="31" x2="54" y2="57" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#e11d48"/>
+                <stop offset="100%" stop-color="#9f1239"/>
+              </linearGradient>
+              <linearGradient id="pmS2" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#f8fafc"/>
+                <stop offset="50%" stop-color="#e11d48"/>
+                <stop offset="100%" stop-color="#881337"/>
+              </linearGradient>
+            </defs>
+            <path d="M32 3L57 14V38L32 61L7 38V14L32 3Z" fill="#09070a"/>
+            <path d="M10 15.5L32 6V31H10V15.5Z" fill="url(#pmS2Blue)"/>
+            <path d="M32 6L54 15.5V31H32V6Z" fill="#f8fafc"/>
+            <path d="M32 31L42.5 18.5L54 31H32Z" fill="#cbd5e1"/>
+            <path d="M10 31H54V37L32 57.5L10 37V31Z" fill="url(#pmS2Red)"/>
+            <path d="M21 12.2L22.9 17.1L28.1 17.3L24 20.5L25.4 25.6L21 22.7L16.6 25.6L18 20.5L13.9 17.3L19.1 17.1L21 12.2Z" fill="#ffffff"/>
+            <path d="M20 35.5L32 49.5L44 35.5L32 41.5L20 35.5Z" fill="#09070a"/>
+            <path d="M32 3L57 14V38L32 61L7 38V14L32 3Z" stroke="url(#pmS2)" stroke-width="2.6" stroke-linejoin="round"/>
+          </svg>
         </div>
-
-        <div class="auth-showcase-footer">
-          <span class="pulse-dot"></span>
-          <span id="reg-db-footer">Almacenamiento Relacional 3NF · PostgreSQL / JDBC</span>
+        <div class="pm-logo-text-wrap" style="text-align:left;">
+          <span class="pm-wordmark" style="font-size:1.7rem;letter-spacing:0.06em;">ENFA <span class="pm-wordmark-accent">PLAY</span></span>
+          <span class="pm-wordmark-sub" style="letter-spacing:0.22em;">CHILEAN ESPORTS</span>
         </div>
-      </div>
+      </a>
 
-      <!-- PANEL DERECHO: FORMULARIO DE REGISTRO -->
-      <div class="auth-form-panel">
+      <!-- TARJETA CENTRAL DE REGISTRO CON GLASSMORPHISM -->
+      <div class="login-glass-card" style="max-width:460px;">
         <h2 class="auth-title">Crear Cuenta</h2>
-        <p class="auth-subtitle">Completa tus datos para unirte a la comunidad</p>
+        <p class="auth-subtitle">Únete a la arena competitiva</p>
 
         <div id="reg-alert" class="auth-alert"></div>
 
@@ -165,13 +135,6 @@
   <script src="js/api.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
-      API.getHealth().then(h => {
-        const el = document.getElementById('reg-db-footer');
-        if (el && h && h.database && h.database.engine) {
-          el.innerText = `Almacenamiento Relacional 3NF · ${h.database.engine}`;
-        }
-      });
-
       document.getElementById('toggle-reg-pw')?.addEventListener('click', () => {
         const inp = document.getElementById('reg-password');
         inp.type = inp.type === 'password' ? 'text' : 'password';
