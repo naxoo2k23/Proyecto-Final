@@ -88,10 +88,8 @@ ProyectoFinal/
 │   ├── modelo/              # POJOs (Usuario, Juego, PerfilJugador, Torneo, PartidaTorneo, etc.)
 │   ├── repositorio/         # GestorBaseDatos: Repositorio dual PostgreSQL / SQLite transaccional
 │   └── util/                # ConfiguracionDB (.env/URI), JsonUtils y SeguridadUtil (PBKDF2WithHmacSHA256)
-├── Dockerfile               # Build multi-stage Java 21 Alpine para Railway Cloud
 ├── Fase_1/                  # Entregables formales de Fase 1
 ├── Fase_2/                  # Entregables formales de Fase 2
-├── Fase_3/                  # Entregables finales de Fase 3 (PPTX, guion, respuestas, reporte QA)
 ├── run.bat                  # Script de inicio automático (Windows)
 └── run.ps1                  # Script de inicio en PowerShell
 ```
