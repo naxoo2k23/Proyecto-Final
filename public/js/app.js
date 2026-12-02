@@ -72,6 +72,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   setupModals();
   setupProfileForm();
   setupDatabaseMonitor();
+  setupOledToggle();
 
   document.getElementById('btn-refresh-ai-rec')?.addEventListener('click', () => loadRecommendations(true));
 
@@ -132,6 +133,78 @@ function hideAppSplash() {
   if (!el || el.classList.contains('is-hidden')) return;
   el.classList.add('is-hidden');
   setTimeout(() => { el.style.display = 'none'; }, 360);
+}
+
+function setupOledToggle() {
+  const btn = document.getElementById('btn-oled-toggle');
+  const apply = (enabled) => {
+    document.body.classList.toggle('theme-oled', enabled);
+    if (btn) {
+      btn.classList.toggle('active', enabled);
+      btn.innerText = enabled ? 'OLED ON' : 'OLED';
+    }
+  };
+  apply(localStorage.getItem('playmatch_oled_mode') === '1');
+  btn?.addEventListener('click', () => {
+    const next = !document.body.classList.contains('theme-oled');
+    localStorage.setItem('playmatch_oled_mode', next ? '1' : '0');
+    apply(next);
+    showToast(next ? 'Modo Negro OLED activado.' : 'Modo oscuro estándar restaurado.');
+  });
+}
+
+let achToastTimer = null;
+function showAchievementUnlockToast(title, subtitle = '') {
+  const box = document.getElementById('achievement-unlock-toast');
+  if (!box) return;
+  const tEl = document.getElementById('ach-toast-title');
+  const sEl = document.getElementById('ach-toast-sub');
+  if (tEl) tEl.innerText = title || 'Logro Desbloqueado';
+  if (sEl) sEl.innerText = subtitle || 'Progreso actualizado en ENFA PLAY.';
+  box.classList.add('show');
+  if (typeof playNotificationSound === 'function') playNotificationSound('win');
+  clearTimeout(achToastTimer);
+  achToastTimer = setTimeout(() => box.classList.remove('show'), 3800);
+}
+
+function renderSidebarOnlineFriends() {
+  const wrap = document.getElementById('sidebar-online-friends');
+  const listEl = document.getElementById('sidebar-online-friends-list');
+  if (!wrap || !listEl) return;
+  const friends = Array.isArray(state.friendsInbox?.friends) ? state.friendsInbox.friends : [];
+  if (!state.currentUser || friends.length === 0) {
+    wrap.style.display = 'none';
+    return;
+  }
+  const sorted = [...friends].sort((a, b) => {
+    const pa = getPresenceInfo(a.username).cls !== 'offline' ? 0 : 1;
+    const pb = getPresenceInfo(b.username).cls !== 'offline' ? 0 : 1;
+    return pa - pb;
+  }).slice(0, 4);
+
+  wrap.style.display = 'block';
+  listEl.innerHTML = sorted.map(f => {
+    const pres = getPresenceInfo(f.username);
+    const av = f.avatarUrl || defaultAvatarUrl(f.username);
+    return `
+      <button type="button" class="sidebar-friend-item" data-friend="${escapeHtml(f.username)}" title="Abrir chat con @${escapeHtml(f.username)}">
+        <span class="sidebar-friend-av-wrap">
+          <img src="${escapeHtml(av)}" alt="@${escapeHtml(f.username)}">
+          <span class="presence-dot-mini ${pres.cls}" data-presence-user="${escapeHtml(f.username)}"></span>
+        </span>
+        <span class="sidebar-friend-meta">
+          <strong>@${escapeHtml(f.username)}</strong>
+          <small>${escapeHtml(pres.label)}</small>
+        </span>
+      </button>
+    `;
+  }).join('');
+
+  listEl.querySelectorAll('.sidebar-friend-item').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.friend) openDirectChatWith(btn.dataset.friend);
+    });
+  });
 }
 
 const FRAME_META = {
@@ -2133,6 +2206,7 @@ async function loadFriendsInbox() {
 
     updateChatNavBadge();
     renderIgSidebarList();
+    renderSidebarOnlineFriends();
   } catch (err) {
     console.error('Error cargando bandeja de amigos:', err);
   }
@@ -3457,6 +3531,7 @@ function renderProfileAchievements(data, options = {}) {
         }
         renderProfileAchievements({ equippedTitle: nextTitle, achievements: list });
         showToast(nextTitle ? `Título "${nextTitle}" equipado en tu perfil.` : 'Título removido de tu perfil.');
+        if (nextTitle) showAchievementUnlockToast(`Título: ${nextTitle}`, 'Equipado en tu perfil y tarjetas LFG.');
         loadLfgPlayers();
         loadRecommendations();
         loadLeaderboard();
@@ -4246,6 +4321,7 @@ function setupProfileForm() {
       if (inp) inp.value = '';
       renderProfileIdentityBadges(null);
       showToast('Correo electrónico verificado correctamente.');
+      showAchievementUnlockToast('Cuenta Verificada', 'Tu correo electrónico fue confirmado.');
     } catch (err) {
       showToast('Error al confirmar el código de correo.', true);
     }
@@ -4477,6 +4553,7 @@ function setupProfileForm() {
       if (clipFileInp) clipFileInp.value = '';
       if (clipFileStatus) clipFileStatus.style.display = 'none';
       showToast('Highlight agregado a tu dossier público.');
+      showAchievementUnlockToast('Highlight Publicado', `"${title}" ya aparece en la comunidad.`);
       loadProfileAchievementsAndAnalytics();
       loadCommunityClipsFeed();
     } catch (err) {

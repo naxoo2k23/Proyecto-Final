@@ -139,6 +139,12 @@
         </div>
       </nav>
 
+      <!-- AMIGOS CONECTADOS RÁPIDOS -->
+      <div id="sidebar-online-friends" class="sidebar-online-friends" style="display:none;">
+        <div class="nav-group-label" style="margin-bottom:0.4rem;">Amigos Conectados</div>
+        <div id="sidebar-online-friends-list" class="sidebar-online-friends-list"></div>
+      </div>
+
       <!-- DOCK DE USUARIO ACTIVO -->
       <div class="sidebar-user-dock">
         <div class="nav-user" id="nav-user">
@@ -186,6 +192,7 @@
             <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
             <input type="text" id="global-search-input" placeholder="Buscar jugador, juego...">
           </div>
+          <button type="button" id="btn-oled-toggle" class="btn btn-secondary btn-sm" title="Alternar Modo Negro OLED">OLED</button>
           <div class="notif-anchor">
             <button class="btn btn-secondary btn-sm" id="btn-quick-invites" title="Notificaciones, DMs y Solicitudes">
               <svg class="icon" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
@@ -1584,6 +1591,16 @@
       <span>Perfil</span>
     </button>
   </nav>
+
+  <!-- TOAST CELEBRACIÓN DE LOGRO / VERIFICACIÓN -->
+  <div id="achievement-unlock-toast" class="achievement-unlock-toast" aria-live="polite">
+    <div class="ach-toast-icon">🏆</div>
+    <div class="ach-toast-body">
+      <span class="ach-toast-kicker">LOGRO DESBLOQUEADO</span>
+      <strong id="ach-toast-title">Título Equipado</strong>
+      <small id="ach-toast-sub">Tu perfil competitivo ha sido actualizado.</small>
+    </div>
+  </div>
 
   <!-- BURBUJA FLOTANTE DE CHAT ARRASTRABLE (ESTILO MESSENGER) -->
   <div id="floating-chat-dock" class="floating-chat-dock" style="display:none;">
