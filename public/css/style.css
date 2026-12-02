@@ -5433,13 +5433,72 @@ body {
 }
 
 @media (max-width: 720px) {
+  html, body, .app-shell, .app-main-column {
+    max-width: 100vw;
+    overflow-x: hidden !important;
+  }
+
   .app-topbar {
-    padding: 0.65rem 0.85rem;
+    flex-wrap: wrap;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 0.6rem 0.85rem;
     gap: 0.5rem;
   }
 
+  .topbar-left {
+    width: 100%;
+    min-width: 0;
+    gap: 0.55rem;
+  }
+
+  .topbar-breadcrumb {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .topbar-kicker {
+    font-size: 0.62rem;
+    letter-spacing: 0.08em;
+  }
+
+  .topbar-title {
+    font-size: 0.95rem !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .topbar-right {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem;
+    flex-wrap: nowrap;
+  }
+
+  .presence-pill-select {
+    padding: 0.25rem 0.45rem;
+    font-size: 0.72rem;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .presence-select {
+    font-size: 0.72rem;
+    max-width: 100%;
+  }
+
+  .topbar-right .btn,
+  .topbar-right .btn-sm {
+    padding: 0.34rem 0.55rem;
+    font-size: 0.72rem;
+    white-space: nowrap;
+  }
+
   .topbar-actions {
-    gap: 0.4rem;
+    gap: 0.35rem;
   }
 
   #topbar-invites-text {
@@ -5447,28 +5506,55 @@ body {
   }
 
   .container {
-    padding: 1rem 0.85rem 88px !important;
+    padding: 0.9rem 0.85rem 88px !important;
   }
 
   .hero-banner {
-    padding: 1.15rem !important;
-    gap: 1rem !important;
+    padding: 1.05rem !important;
+    gap: 0.9rem !important;
   }
 
   .hero-title {
-    font-size: 1.38rem !important;
+    font-size: 1.32rem !important;
+    line-height: 1.2 !important;
+  }
+
+  .hero-desc {
+    font-size: 0.82rem !important;
   }
 
   .hero-image-wrapper {
-    min-height: 185px;
+    min-height: 180px;
   }
 
   .hero-live-stats {
-    gap: 0.45rem;
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+    width: 100%;
   }
 
   .hero-stat-pill {
-    padding: 0.4rem 0.65rem;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 0.48rem 0.35rem;
+    font-size: 0.66rem;
+    gap: 0.15rem;
+  }
+
+  .hero-actions {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    width: 100%;
+  }
+
+  .hero-actions .btn {
+    width: 100%;
+    justify-content: center;
+    padding: 0.52rem 0.45rem;
+    font-size: 0.75rem;
   }
 
   .section-toolbar {
