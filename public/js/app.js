@@ -64,6 +64,7 @@ const state = {
 };
 
 document.addEventListener('DOMContentLoaded', async () => {
+  const splashFailsafe = setTimeout(() => hideAppSplash(), 4500);
   updateAuthUI();
   setupNavigation();
   setupChat();
@@ -104,6 +105,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   initRealtimeEvents();
   setupPwaAndPush();
   setupCardSpotlight();
+  clearTimeout(splashFailsafe);
+  hideAppSplash();
 
   // Heartbeat de presencia cada 30s y respaldo de chat si SSE no está conectado
   state.chatInterval = setInterval(() => {
@@ -123,6 +126,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }, 30000);
 });
+
+function hideAppSplash() {
+  const el = document.getElementById('app-splash-screen');
+  if (!el || el.classList.contains('is-hidden')) return;
+  el.classList.add('is-hidden');
+  setTimeout(() => { el.style.display = 'none'; }, 360);
+}
 
 const FRAME_META = {
   NONE: { cls: 'card-frame-none', pillCls: '', label: 'Titanio Base' },
@@ -1434,17 +1444,14 @@ function createPlayerCard(player) {
   const isLowRating = stars < 2.0;
   const coverUrl = (player.bannerUrl && String(player.bannerUrl).trim()) || getGameCoverArtwork(player.game);
   const gamerTitle = String(player.equippedTitle || 'Héroe de Internet').trim();
-  const favGamesList = resolveGameNamesList(player.gameName || player.game, player.favoriteGames, 3);
+  const favGamesList = resolveGameNamesList(player.gameName || player.game, player.favoriteGames, 2);
 
   div.innerHTML = `
-    <div class="player-card-cover" data-game="${escapeHtml(player.game)}" style="background-image: linear-gradient(180deg, rgba(16, 11, 18, 0.42), rgba(16, 11, 18, 0.94)), url('${escapeHtml(coverUrl)}');">
+    <div class="player-card-cover" data-game="${escapeHtml(player.game)}" style="background-image: linear-gradient(180deg, rgba(16, 11, 18, 0.36), rgba(16, 11, 18, 0.94)), url('${escapeHtml(coverUrl)}');">
       <span class="badge-game ${escapeHtml(player.game)}">${escapeHtml(player.gameName || player.game)}</span>
-      <div style="display:flex;align-items:center;gap:0.35rem;flex-wrap:wrap;justify-content:flex-end;">
-        ${frameInfo.pillCls ? `<span class="frame-tier-pill ${frameInfo.pillCls}">${escapeHtml(frameInfo.label)}</span>` : ''}
-        <span class="star-rating-pill ${isLowRating ? 'low' : ''}">
-          ${stars.toFixed(1)} ★ (${Number(player.ratingCount) || 0})
-        </span>
-      </div>
+      <span class="star-rating-pill ${isLowRating ? 'low' : ''}">
+        ${stars.toFixed(1)} ★
+      </span>
     </div>
 
     <div class="player-card-body">
@@ -1455,7 +1462,7 @@ function createPlayerCard(player) {
         </div>
         <div style="min-width:0;">
           <h3 class="clickable-player-handle" data-profile-user="${escapeHtml(player.username)}">@${escapeHtml(player.username)}</h3>
-          <div class="rec-gamer-title">${escapeHtml(gamerTitle)}</div>
+          <div class="rec-gamer-title">${escapeHtml(gamerTitle)}${player.rank ? ` · ${escapeHtml(player.rank)}` : ''}</div>
           <p class="player-meta-text">${escapeHtml(player.region || 'Chile')} · ${getPresenceInfo(player.username).label}</p>
         </div>
       </div>
@@ -1475,8 +1482,7 @@ function createPlayerCard(player) {
 
       <div class="player-chips-row">
         ${favGamesList.map(gName => `<span class="chip-plat rec-fav-game-chip">${escapeHtml(gName)}</span>`).join('')}
-        ${player.riotId ? `<span class="chip-plat">ID: ${escapeHtml(player.riotId)}</span>` : ''}
-        ${(player.discordConnected || player.discordTag) ? `<button type="button" class="chip-discord" data-copy-discord="${escapeHtml(player.discordTag)}">Discord: @${escapeHtml(player.discordTag)}</button>` : ''}
+        ${(player.discordConnected || player.discordTag) ? `<button type="button" class="chip-discord" data-copy-discord="${escapeHtml(player.discordTag)}">@${escapeHtml(player.discordTag)}</button>` : (player.riotId ? `<span class="chip-plat">${escapeHtml(player.riotId)}</span>` : '')}
       </div>
 
       ${!isCurrentUser ? `
@@ -1549,14 +1555,12 @@ async function loadTournaments() {
         </div>
         <div class="tournament-card-body">
           <h3>${escapeHtml(t.title)}</h3>
-          <div class="tournament-table-info">
-            <div>Fecha: <strong>${escapeHtml(t.startDate)}</strong></div>
-            <div>Equipos: <strong>${Number(t.registeredTeamsCount)} / ${Number(t.maxTeams)}</strong></div>
-            <div>Organizador: <strong>${escapeHtml(t.organizer)}</strong></div>
-            <div>Formato: <strong>Eliminación Directa</strong></div>
+          <div class="tournament-table-info clean-2col">
+            <div><span>Inicio</span><strong>${escapeHtml(t.startDate)}</strong></div>
+            <div><span>Cupos</span><strong>${Number(t.registeredTeamsCount)} / ${Number(t.maxTeams)}</strong></div>
           </div>
-          <div style="display:flex;gap:0.55rem;margin-top:auto;">
-            <button class="btn btn-primary btn-sm btn-join-tournament" style="flex:1;" data-tid="${escapeHtml(t.id)}" data-title="${escapeHtml(t.title)}">
+          <div class="tournament-card-actions">
+            <button class="btn btn-primary btn-sm btn-join-tournament" data-tid="${escapeHtml(t.id)}" data-title="${escapeHtml(t.title)}">
               Inscribir Equipo
             </button>
             <button class="btn btn-secondary btn-sm btn-view-bracket" data-tid="${escapeHtml(t.id)}">
