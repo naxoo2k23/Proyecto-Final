@@ -1,5 +1,6 @@
 # Binarios y compilados
 bin/
+out/
 Fase_2/bin/
 *.class
 
